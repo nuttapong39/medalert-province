@@ -81,39 +81,69 @@
     for (const [txt, strong, cls] of lines) { const d = el('div', 's', txt + ' '); d.append(el('b', cls || '', strong)); box.append(d); }
   };
   const legend = (items) => { const lg = $('tr-legend'); lg.replaceChildren(); for (const [cls, style, text] of items) { const sp = el('span'); const i = el('i', cls); if (style) { if (cls === 'lg-line') i.style.borderTopColor = style; else i.style.background = style; } sp.append(i, text); lg.append(sp); } };
-  // ตัวเลขเหนือแท่ง (เฉพาะกราฟรวมจังหวัด 12 เดือน)
+  // ตัวเลขเหนือแท่ง (เฉพาะกราฟแท่งคู่) — ปีนี้สีเข้ม ปีก่อนสีเทา
   const valueLabels = { id: 'vl', afterDatasetsDraw(c) {
     if (!c.options.plugins.vl || !c.options.plugins.vl.on) return;
-    const { ctx } = c; ctx.save(); ctx.fillStyle = '#334155'; ctx.font = '500 11px Kanit'; ctx.textAlign = 'center';
-    c.getDatasetMeta(0).data.forEach((bar, i) => { const v = c.data.datasets[0].data[i]; if (v > 0) ctx.fillText(v, bar.x, bar.y - 5); });
+    const { ctx } = c; ctx.save(); ctx.font = '500 11px Kanit'; ctx.textAlign = 'center';
+    c.data.datasets.forEach((ds, di) => {
+      if (ds.type && ds.type !== 'bar') return;
+      ctx.fillStyle = ds.vlColor || '#334155';
+      c.getDatasetMeta(di).data.forEach((bar, i) => { const v = ds.data[i]; if (v > 0) ctx.fillText(v, bar.x, bar.y - 5); });
+    });
     ctx.restore();
   } };
+  // กล่องข้อมูลตอนชี้: บอกส่วนต่างเทียบปีก่อนท้ายกล่อง
+  const diffFooter = (cur, prev) => (items) => {
+    const i = items[0].dataIndex, c = cur[i], p = prev[i];
+    if (c === null || c === undefined || p === null || p === undefined) return '';
+    const d = c - p, pc = pct(c, p);
+    return 'เทียบปีก่อน ' + (d > 0 ? '+' : '') + d + (pc === null ? '' : ' (' + (pc > 0 ? '+' : '') + pc + '%)');
+  };
+  const PRIOR = '#94a3b8';
+  // กราฟแท่งคู่กว้างขั้นต่ำ แล้วเลื่อนดูด้านข้างได้บนจอแคบ (ไม่ให้แท่งบีบ/ตัวเลขทับกัน)
+  const trendWidth = (px) => { const w = $('trend').parentElement; w.style.minWidth = px ? px + 'px' : ''; };
 
   function buildChart() {
     if (chart) chart.destroy();
     const base = { responsive: true, maintainAspectRatio: false, animation: FX.chartAnimation, interaction: { mode: 'index', intersect: false },
       plugins: { legend: { display: false }, vl: { on: false } },
       scales: { x: { grid: { display: false }, ticks: { maxRotation: 60 } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f7' }, title: { display: true, text: 'คน' } } } };
+    trendWidth(0);
     if (range === 'fy') {
-      const months = ['2025-10', '2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09'].map(monthShort);
-      const keys = Object.keys(data.fy_compare).sort();
-      const sets = keys.map((fy, i) => ({ label: 'ปีงบ ' + fy, data: data.fy_compare[fy], borderColor: i === keys.length - 1 ? '#059669' : '#94a3b8', backgroundColor: 'transparent', tension: .25, spanGaps: false, borderWidth: i === keys.length - 1 ? 3 : 2, pointRadius: 3 }));
-      chart = new Chart($('trend'), { type: 'line', data: { labels: months, datasets: sets }, options: base });
+      const y0 = data.fy - 544;                                               // ต.ค. ของปีงบนี้อยู่ปี ค.ศ. = (พ.ศ.ปีงบ − 543) − 1
+      const fyYm = Array.from({ length: 12 }, (_, i) => i < 3 ? `${y0}-${10 + i}` : `${y0 + 1}-${String(i - 2).padStart(2, '0')}`);
+      const noPrev = data.fy - 1 < Math.min(...data.fy_options);               // ปีก่อนหน้าข้อมูลที่เริ่มเก็บ = ไม่มีให้เทียบ ไม่ใช่ 0
+      const cur = data.fy_compare[data.fy] || [], prv = noPrev ? cur.map(() => null) : (data.fy_compare[data.fy - 1] || cur.map(() => null));
+      const isPart = (i) => fyYm[i] === data.trend.partial_ym;
+      const sets = [
+        { type: 'bar', label: 'ปีงบ ' + (data.fy - 1), data: prv, backgroundColor: PRIOR, vlColor: '#64748b', borderRadius: 3, maxBarThickness: 24 },
+        { type: 'bar', label: 'ปีงบ ' + data.fy, data: cur, backgroundColor: (c) => isPart(c.dataIndex) ? '#05966955' : '#059669', borderRadius: 3, maxBarThickness: 24 }];
+      chart = new Chart($('trend'), { data: { labels: fyYm.map(monthShort), datasets: sets }, plugins: [valueLabels],
+        options: { ...base, plugins: { ...base.plugins, vl: { on: true }, tooltip: { callbacks: { footer: diffFooter(cur, prv) } } } } });
+      trendWidth(780);
       const k = data.kpi;
       statBox('ยอดสะสมปีงบ ' + data.fy, th(k.fy_total), 'คน-เดือน', [['เทียบช่วงเดียวกันปีก่อน', arrow(k.change_pct), k.change_pct > 0 ? 'up' : k.change_pct < 0 ? 'down' : '']]);
-      legend([['lg-line', '#059669', 'ปีงบ ' + data.fy], ['lg-line', null, 'ปีงบก่อน']]);
-      $('trend-note').textContent = 'เส้นแต่ละเส้นคือหนึ่งปีงบประมาณ (ต.ค.–ก.ย.) เส้นขาดคือเดือนที่ยังมาไม่ถึง';
+      legend([['lg-bar', '#059669', 'ปีงบ ' + data.fy], ['lg-bar', PRIOR, 'ปีงบ ' + (data.fy - 1)], ['lg-part', null, 'ยังไม่ครบเดือน']]);
+      $('trend-note').textContent = 'แท่งคู่แต่ละเดือน: เทา = ปีงบก่อน เขียว = ปีงบนี้ (ต.ค.–ก.ย.) แท่งเขียวจางคือเดือนปัจจุบันที่ยังไม่สิ้นเดือน เดือนที่ยังมาไม่ถึงไม่มีแท่ง';
       return;
     }
     const t = data.trend, all = t.months, n = range === '12' ? 12 : all.length, from = all.length - n;
     const totals = all.map((_, i) => sum(t.hospitals.map(h => h.data[i])));
     const idx = Array.from({ length: n }, (_, i) => from + i), labels = idx.map(i => monthLabel(all[i]));
     const partial = (i) => all[i] === t.partial_ym;
-    if (scope === 'total') {
+    if (scope === 'total' && n <= 12) {
+      const curD = idx.map(i => totals[i]), prvD = idx.map(i => i - 12 >= 0 ? totals[i - 12] : null);
+      const prev = { type: 'bar', label: 'ปีก่อน', data: prvD, backgroundColor: PRIOR, vlColor: '#64748b', borderRadius: 3, maxBarThickness: 24 };
+      const bars = { type: 'bar', label: 'ช่วงนี้', data: curD, borderRadius: 3, maxBarThickness: 24, backgroundColor: (c) => partial(idx[c.dataIndex]) ? '#05966955' : '#059669' };
+      chart = new Chart($('trend'), { data: { labels, datasets: [prev, bars] }, plugins: [valueLabels],
+        options: { ...base, plugins: { ...base.plugins, vl: { on: true }, tooltip: { callbacks: { footer: diffFooter(curD, prvD) } } } } });
+      trendWidth(780);
+      legend([['lg-bar', '#059669', 'ช่วงนี้'], ['lg-bar', PRIOR, 'ปีก่อน (เดือนเดียวกัน)'], ['lg-part', null, 'ยังไม่ครบเดือน']]);
+    } else if (scope === 'total') {
       const bars = { type: 'bar', label: 'ช่วงนี้', data: idx.map(i => totals[i]), order: 1, borderRadius: 4, maxBarThickness: 46,
         backgroundColor: (c) => partial(idx[c.dataIndex]) ? '#05966955' : '#059669' };
-      const prev = { type: 'line', label: 'ปีก่อน', data: idx.map(i => i - 12 >= 0 ? totals[i - 12] : null), order: 0, borderColor: '#94a3b8', backgroundColor: '#94a3b8', borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: .25, spanGaps: false };
-      chart = new Chart($('trend'), { data: { labels, datasets: [bars, prev] }, plugins: [valueLabels], options: { ...base, plugins: { ...base.plugins, vl: { on: n <= 12 } } } });
+      const prev = { type: 'line', label: 'ปีก่อน', data: idx.map(i => i - 12 >= 0 ? totals[i - 12] : null), order: 0, borderColor: PRIOR, backgroundColor: PRIOR, borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: .25, spanGaps: false };
+      chart = new Chart($('trend'), { data: { labels, datasets: [bars, prev] }, options: base });
       legend([['lg-bar', '#059669', 'ช่วงนี้'], ['lg-line', null, 'ปีก่อน'], ['lg-part', null, 'ยังไม่ครบเดือน']]);
     } else {
       const sets = t.hospitals.map((h, k) => ({ label: h.name, data: idx.map(i => h.data[i]), stack: 's', borderRadius: 2, maxBarThickness: 46, backgroundColor: (c) => COLORS[k % COLORS.length] + (partial(idx[c.dataIndex]) ? '66' : 'ff') }));
@@ -212,7 +242,12 @@
     document.querySelectorAll('[data-' + attr + ']').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
     drawChart();
   }));
-  seg('scope', (v) => { scope = v; }); seg('range', (v) => { range = v; });
+  // มุมมอง "เทียบปีงบ" ไม่มีโหมดแยกตาม รพ. — กดสลับ รวม/แยก ขณะอยู่มุมมองนั้นให้กลับไปมุมมอง 12 เดือน (ไม่ใช่ปุ่มกดแล้วไม่เปลี่ยนอะไร)
+  seg('scope', (v) => {
+    scope = v;
+    if (range === 'fy') { range = '12'; document.querySelectorAll('[data-range]').forEach((x) => { const on = x.dataset.range === '12'; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); }); }
+  });
+  seg('range', (v) => { range = v; });
 
   // นาฬิกา/วันที่ไทยบน topbar
   const tick = () => { const d = new Date();

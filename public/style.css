@@ -93,6 +93,7 @@ a{color:var(--blue)}
 .lg-bar{width:11px;height:11px;border-radius:3px}.lg-line{width:16px;height:0;border-top:2px solid #94a3b8}
 .lg-part{width:11px;height:11px;background:repeating-linear-gradient(45deg,#059669,#059669 2px,#fff 2px,#fff 4px)}
 .chart{position:relative;height:360px}
+.chart.sc{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}.chart-in{position:relative;height:100%}
 .chart.hb{height:auto;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
 .hb-in{position:relative}
 .period{display:flex;align-items:center;gap:6px;margin:-4px 0 6px;font-size:.82rem;color:var(--muted)}
