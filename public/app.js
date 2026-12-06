@@ -1,11 +1,12 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const th = (n) => Number(n).toLocaleString('th-TH');
-  const COLORS = ['#1d4ed8', '#059669', '#d97706', '#7c3aed', '#0891b2', '#dc2626', '#4f46e5', '#65a30d'];
+  const COLORS = ['#059669', '#0369a1', '#7c3aed', '#d97706', '#9f1239', '#0e7490', '#ea580c', '#dc2626'];
+  Chart.defaults.font.family = "Kanit, system-ui, sans-serif"; Chart.defaults.color = '#64748b';
   const monthLabel = (ym) => new Date(ym + '-01T00:00:00').toLocaleDateString('th-TH', { month: 'short', year: '2-digit' });
   const monthShort = (ym) => new Date(ym + '-01T00:00:00').toLocaleDateString('th-TH', { month: 'short' });
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-  let chart = null, data = null, mode = 'hosp';
+  let chart = null, data = null, scope = 'total', range = '12';
 
   function rows(target, items, { max } = {}) {
     const box = $(target); box.replaceChildren();
@@ -21,20 +22,61 @@
   }
 
   function drawChart() { FX.whenIn(FX.cardOf($('trend')), 'chart', buildChart); }   // วาดเมื่อการ์ดเข้าจอ กราฟจึงงอกให้เห็น
+
+  const sum = (a) => a.reduce((x, y) => x + (y || 0), 0);
+  const pct = (cur, prev) => prev > 0 ? Math.round((cur - prev) / prev * 1000) / 10 : null;
+  const arrow = (v) => v === null ? '–' : (v > 0 ? '▲ ' : v < 0 ? '▼ ' : '') + Math.abs(v) + '%';
+  const statBox = (title, big, unit, lines) => {
+    const box = $('tr-stats'); box.replaceChildren(el('div', 't', title));
+    const b = el('div', 'tr-big', big); b.append(el('small', '', unit)); box.append(b);
+    for (const [txt, strong, cls] of lines) { const d = el('div', 's', txt + ' '); d.append(el('b', cls || '', strong)); box.append(d); }
+  };
+  const legend = (items) => { const lg = $('tr-legend'); lg.replaceChildren(); for (const [cls, style, text] of items) { const sp = el('span'); const i = el('i', cls); if (style) { if (cls === 'lg-line') i.style.borderTopColor = style; else i.style.background = style; } sp.append(i, text); lg.append(sp); } };
+  // ตัวเลขเหนือแท่ง (เฉพาะกราฟรวมจังหวัด 12 เดือน)
+  const valueLabels = { id: 'vl', afterDatasetsDraw(c) {
+    if (!c.options.plugins.vl || !c.options.plugins.vl.on) return;
+    const { ctx } = c; ctx.save(); ctx.fillStyle = '#334155'; ctx.font = '500 11px Kanit'; ctx.textAlign = 'center';
+    c.getDatasetMeta(0).data.forEach((bar, i) => { const v = c.data.datasets[0].data[i]; if (v > 0) ctx.fillText(v, bar.x, bar.y - 5); });
+    ctx.restore();
+  } };
+
   function buildChart() {
     if (chart) chart.destroy();
-    const cfg = { responsive: true, animation: FX.chartAnimation, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: 'คน' } } } };
-    if (mode === 'hosp') {
-      const t = data.trend, last = t.months.length - 1;
-      const sets = t.hospitals.map((h, i) => ({ label: h.name, data: h.data, stack: 's', backgroundColor: (c) => COLORS[i % 8] + (c.dataIndex === last ? '66' : 'ff') }));
-      chart = new Chart($('trend'), { type: 'bar', data: { labels: t.months.map(monthLabel), datasets: sets }, options: { ...cfg, scales: { ...cfg.scales, x: { stacked: true, ticks: { maxRotation: 60 } }, y: { ...cfg.scales.y, stacked: true } } } });
-      $('trend-note').textContent = 'แท่งจางคือเดือนปัจจุบันที่ยังไม่สิ้นเดือน ตัวเลขยังเพิ่มขึ้นได้ · สีใหม่ที่ปรากฏคือโรงพยาบาลที่เพิ่งเข้าร่วม ไม่ใช่การเพิ่มของผู้ป่วย';
-    } else {
+    const base = { responsive: true, maintainAspectRatio: false, animation: FX.chartAnimation, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false }, vl: { on: false } },
+      scales: { x: { grid: { display: false }, ticks: { maxRotation: 60 } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f7' }, title: { display: true, text: 'คน' } } } };
+    if (range === 'fy') {
       const months = ['2025-10', '2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09'].map(monthShort);
-      const sets = Object.keys(data.fy_compare).sort().map((fy, i, a) => ({ label: 'ปีงบ ' + fy, data: data.fy_compare[fy], borderColor: i === a.length - 1 ? '#1d4ed8' : '#94a3b8', backgroundColor: 'transparent', tension: .25, spanGaps: false, borderWidth: i === a.length - 1 ? 3 : 2 }));
-      chart = new Chart($('trend'), { type: 'line', data: { labels: months, datasets: sets }, options: cfg });
+      const keys = Object.keys(data.fy_compare).sort();
+      const sets = keys.map((fy, i) => ({ label: 'ปีงบ ' + fy, data: data.fy_compare[fy], borderColor: i === keys.length - 1 ? '#059669' : '#94a3b8', backgroundColor: 'transparent', tension: .25, spanGaps: false, borderWidth: i === keys.length - 1 ? 3 : 2, pointRadius: 3 }));
+      chart = new Chart($('trend'), { type: 'line', data: { labels: months, datasets: sets }, options: base });
+      const k = data.kpi;
+      statBox('ยอดสะสมปีงบ ' + data.fy, th(k.fy_total), 'คน-เดือน', [['เทียบช่วงเดียวกันปีก่อน', arrow(k.change_pct), k.change_pct > 0 ? 'up' : k.change_pct < 0 ? 'down' : '']]);
+      legend([['lg-line', '#059669', 'ปีงบ ' + data.fy], ['lg-line', null, 'ปีงบก่อน']]);
       $('trend-note').textContent = 'เส้นแต่ละเส้นคือหนึ่งปีงบประมาณ (ต.ค.–ก.ย.) เส้นขาดคือเดือนที่ยังมาไม่ถึง';
+      return;
     }
+    const t = data.trend, all = t.months, n = range === '12' ? 12 : all.length, from = all.length - n;
+    const totals = all.map((_, i) => sum(t.hospitals.map(h => h.data[i])));
+    const idx = Array.from({ length: n }, (_, i) => from + i), labels = idx.map(i => monthLabel(all[i]));
+    const partial = (i) => all[i] === t.partial_ym;
+    if (scope === 'total') {
+      const bars = { type: 'bar', label: 'ช่วงนี้', data: idx.map(i => totals[i]), order: 1, borderRadius: 4, maxBarThickness: 46,
+        backgroundColor: (c) => partial(idx[c.dataIndex]) ? '#05966955' : '#059669' };
+      const prev = { type: 'line', label: 'ปีก่อน', data: idx.map(i => i - 12 >= 0 ? totals[i - 12] : null), order: 0, borderColor: '#94a3b8', backgroundColor: '#94a3b8', borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, tension: .25, spanGaps: false };
+      chart = new Chart($('trend'), { data: { labels, datasets: [bars, prev] }, plugins: [valueLabels], options: { ...base, plugins: { ...base.plugins, vl: { on: n <= 12 } } } });
+      legend([['lg-bar', '#059669', 'ช่วงนี้'], ['lg-line', null, 'ปีก่อน'], ['lg-part', null, 'ยังไม่ครบเดือน']]);
+    } else {
+      const sets = t.hospitals.map((h, k) => ({ label: h.name, data: idx.map(i => h.data[i]), stack: 's', borderRadius: 2, maxBarThickness: 46, backgroundColor: (c) => COLORS[k % COLORS.length] + (partial(idx[c.dataIndex]) ? '66' : 'ff') }));
+      chart = new Chart($('trend'), { type: 'bar', data: { labels, datasets: sets }, options: { ...base, plugins: { ...base.plugins, legend: { display: true, position: 'bottom' } }, scales: { ...base.scales, x: { ...base.scales.x, stacked: true }, y: { ...base.scales.y, stacked: true } } } });
+      legend([]);
+    }
+    // กล่องสรุป: นับเฉพาะเดือนที่ครบ เทียบกับเดือนเดียวกันของปีก่อน (เท่าที่มีข้อมูลปีก่อน)
+    const done = idx.filter(i => !partial(i)), withPrev = done.filter(i => i - 12 >= 0);
+    const tot = sum(done.map(i => totals[i])), cur = sum(withPrev.map(i => totals[i])), pv = sum(withPrev.map(i => totals[i - 12]));
+    const ch = pct(cur, pv);
+    statBox('รวมในช่วงที่เลือก', th(tot), 'คน-เดือน', [['เฉลี่ย', (done.length ? (tot / done.length).toFixed(1) : '–') + ' ต่อเดือน'], ['เทียบปีก่อน', arrow(ch), ch > 0 ? 'up' : ch < 0 ? 'down' : '']]);
+    $('trend-note').textContent = 'แท่งจางคือเดือนปัจจุบันที่ยังไม่สิ้นเดือน (ไม่นับในสรุป) ตัวเลขยังเพิ่มขึ้นได้ · สีใหม่ที่ปรากฏในมุมมองแยกตาม รพ. คือโรงพยาบาลที่เพิ่งเข้าร่วม ไม่ใช่การเพิ่มของผู้ป่วย';
   }
 
   let sortKey = 'n', sortDir = -1;
@@ -116,9 +158,32 @@
     fetch('/api/stats' + (fy ? '?fy=' + encodeURIComponent(fy) : '')).then(r => { if (!r.ok) throw 0; return r.json(); }).then(render).catch((e) => { console.error("render failed:", e); $("err").hidden = false; });
   }
   $('fy').addEventListener('change', (e) => load(e.target.value));
-  for (const [id, m] of [['t-hosp', 'hosp'], ['t-fy', 'fy']]) $(id).addEventListener('click', () => {
-    mode = m; $('t-hosp').classList.toggle('on', m === 'hosp'); $('t-fy').classList.toggle('on', m === 'fy');
-    $('t-hosp').setAttribute('aria-selected', m === 'hosp'); $('t-fy').setAttribute('aria-selected', m === 'fy'); drawChart();
-  });
+  const seg = (attr, set) => document.querySelectorAll('[data-' + attr + ']').forEach((b) => b.addEventListener('click', () => {
+    set(b.dataset[attr]);
+    document.querySelectorAll('[data-' + attr + ']').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+    drawChart();
+  }));
+  seg('scope', (v) => { scope = v; }); seg('range', (v) => { range = v; });
+
+  // นาฬิกา/วันที่ไทยบน topbar
+  const tick = () => { const d = new Date();
+    $('clock-d').textContent = d.toLocaleDateString('th-TH-u-ca-buddhist', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    $('clock-t').textContent = 'เวลา ' + d.toLocaleTimeString('th-TH', { hour12: false }) + ' น.'; };
+  tick(); setInterval(tick, 1000);
+
+  // sidebar: เปิด/ปิดบนมือถือ + ไฮไลต์ส่วนที่กำลังอ่าน
+  const sb = $('sb'), ov = $('sbOverlay'), toggle = (open) => { sb.classList.toggle('open', open); ov.classList.toggle('open', open); };
+  $('burger').addEventListener('click', () => toggle(!sb.classList.contains('open')));
+  ov.addEventListener('click', () => toggle(false));
+  sb.querySelectorAll('a[data-sec]').forEach((a) => a.addEventListener('click', () => toggle(false)));
+  if ('IntersectionObserver' in window) {
+    const links = [...sb.querySelectorAll('a[data-sec]')], seen = new Map();
+    const spy = new IntersectionObserver((es) => {
+      es.forEach((e) => seen.set(e.target.id, e.isIntersecting ? e.boundingClientRect.top : null));
+      const cur = [...seen].filter(([, t]) => t !== null).sort((a, b) => a[1] - b[1])[0];
+      links.forEach((l) => l.classList.toggle('on', !!cur && l.dataset.sec === cur[0]));
+    }, { rootMargin: '-70px 0px -55% 0px' });
+    links.forEach((l) => { const t = $(l.dataset.sec); if (t) spy.observe(t); });
+  }
   load();
 })();

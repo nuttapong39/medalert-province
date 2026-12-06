@@ -8,91 +8,132 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script src="fx.js"></script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&family=Sarabun:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="demo" id="demo" hidden>ข้อมูลตัวอย่างสำหรับทดสอบหน้าเว็บ ไม่ใช่สถิติจริง</div>
-<header class="top">
-  <div class="wrap">
-    <div class="eyebrow"><span class="msi">health_and_safety</span>จังหวัดน่าน · โรงพยาบาลที่เข้าร่วม</div>
-    <h1>ผู้สูงอายุกระดูกหักจากการพลัดตกหกล้ม</h1>
-    <p class="def">นับเป็น <b>จำนวนคนต่อเดือน</b> ผู้ป่วยอายุ 60 ปีขึ้นไปที่มีโรคหลักเป็นกระดูกหัก (สะโพก แขนท่อนล่าง ต้นแขน ซี่โครง/อก และสันหลัง/เชิงกราน) ไม่รวมรายที่รับส่งต่อมา เพื่อไม่ให้นับซ้ำ</p>
-    <div class="meta">
-      <span class="chip" id="coverage">กำลังโหลด…</span>
-      <span class="chip" id="updated"></span>
+<div id="sbOverlay" class="sb-overlay"></div>
+<aside id="sb" class="sidebar" aria-label="เมนูหน้านี้">
+  <div class="sb-brand">
+    <span class="logo"><span class="msi">monitoring</span></span>
+    <div><b>Provincial Dashboard</b><small>สถิติกระดูกหักผู้สูงอายุ</small><small>จังหวัดน่าน · ดูแลโดย รพ.เชียงกลาง</small></div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-label">ภาพรวม</div>
+    <a href="#sec-kpi" data-sec="sec-kpi"><span class="msi">space_dashboard</span>ตัวเลขสำคัญ</a>
+    <a href="#sec-trend" data-sec="sec-trend"><span class="msi">show_chart</span>แนวโน้มรายเดือน</a>
+    <div class="sb-active"><span class="msi">personal_injury</span><div><b>พลัดตกหกล้ม</b><span class="sb-badge">ภาพรวมจังหวัด</span></div></div>
+    <div class="sb-label">พื้นที่</div>
+    <a href="#sec-districts" data-sec="sec-districts"><span class="msi">location_on</span>รายอำเภอที่อยู่</a>
+    <a href="#sec-compare" data-sec="sec-compare"><span class="msi">table_chart</span>เปรียบเทียบอำเภอ</a>
+    <div class="sb-label">ผู้ป่วย</div>
+    <a href="#sec-profile" data-sec="sec-profile"><span class="msi">elderly</span>ลักษณะผู้ป่วย</a>
+    <div class="sb-label">เครือข่าย</div>
+    <a href="#sec-hosp" data-sec="sec-hosp"><span class="msi">local_hospital</span>โรงพยาบาลที่เข้าร่วม</a>
+  </nav>
+  <div class="sb-foot"><span class="msi">shield_person</span>สถิติรวม ไม่มีข้อมูลรายบุคคล</div>
+</aside>
+
+<div id="main" class="main">
+  <header class="topbar">
+    <button class="burger" id="burger" aria-label="เปิดเมนู"><span class="msi">menu</span></button>
+    <div class="crumb"><span class="msi">home</span><span>หน้าหลัก</span><span class="msi sep">chevron_right</span><b>สถิติผู้สูงอายุกระดูกหักจากการพลัดตกหกล้ม</b></div>
+    <div class="clock"><b id="clock-d"></b><small id="clock-t"></small></div>
+  </header>
+
+  <div class="demo" id="demo" hidden>ข้อมูลตัวอย่างสำหรับทดสอบหน้าเว็บ ไม่ใช่สถิติจริง</div>
+  <div class="content">
+    <div class="err" id="err" hidden>โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง</div>
+
+    <div class="page-head">
+      <span class="ph-ic"><span class="msi">personal_injury</span></span>
+      <div class="ph-t">
+        <h1>ผู้สูงอายุกระดูกหักจากการพลัดตกหกล้ม</h1>
+        <p><span id="coverage">กำลังโหลด…</span> · <span id="updated"></span></p>
+      </div>
       <label class="fy">ปีงบประมาณ <select id="fy" aria-label="เลือกปีงบประมาณ"></select></label>
     </div>
-  </div>
-</header>
+    <p class="def">นับเป็น <b>จำนวนคนต่อเดือน</b> ผู้ป่วยอายุ 60 ปีขึ้นไปที่มีโรคหลักเป็นกระดูกหัก (สะโพก แขนท่อนล่าง ต้นแขน ซี่โครง/อก และสันหลัง/เชิงกราน) ไม่รวมรายที่รับส่งต่อมา เพื่อไม่ให้นับซ้ำ</p>
 
-<main class="wrap">
-  <div class="err" id="err" hidden>โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง</div>
+    <section class="kpis" id="sec-kpi" aria-label="ตัวเลขสำคัญ">
+      <div class="card kpi"><span class="kpi-icon bg-blue"><span class="msi">checklist</span></span><div class="kpi-body"><div class="k-label">ยอดสะสมปีงบประมาณนี้</div><div class="k-val" id="k-total">–</div><div class="k-sub">คน-เดือน</div></div></div>
+      <div class="card kpi"><span class="kpi-icon bg-amber" id="k-change-ic"><span class="msi">trending_flat</span></span><div class="kpi-body"><div class="k-label">เทียบช่วงเดียวกันของปีงบก่อน</div><div class="k-val" id="k-change">–</div><div class="k-sub" id="k-prev"></div></div></div>
+      <div class="card kpi"><span class="kpi-icon bg-teal"><span class="msi">today</span></span><div class="kpi-body"><div class="k-label">เดือนล่าสุดที่ครบเดือน</div><div class="k-val" id="k-last">–</div><div class="k-sub" id="k-last-m"></div></div></div>
+      <div class="card kpi"><span class="kpi-icon bg-indigo"><span class="msi">personal_injury</span></span><div class="kpi-body"><div class="k-label">สัดส่วนสะโพกหัก</div><div class="k-val" id="k-hip">–</div><div class="k-sub">อันตรายและค่ารักษาสูงที่สุด</div></div></div>
+    </section>
 
-  <section class="kpis" aria-label="ตัวเลขสำคัญ">
-    <div class="card kpi"><span class="kpi-icon bg-blue"><span class="msi">checklist</span></span><div class="kpi-body"><div class="k-label">ยอดสะสมปีงบประมาณนี้</div><div class="k-val" id="k-total">–</div><div class="k-sub">คน-เดือน</div></div></div>
-    <div class="card kpi"><span class="kpi-icon bg-amber" id="k-change-ic"><span class="msi">trending_flat</span></span><div class="kpi-body"><div class="k-label">เทียบช่วงเดียวกันของปีงบก่อน</div><div class="k-val" id="k-change">–</div><div class="k-sub" id="k-prev"></div></div></div>
-    <div class="card kpi"><span class="kpi-icon bg-teal"><span class="msi">today</span></span><div class="kpi-body"><div class="k-label">เดือนล่าสุดที่ครบเดือน</div><div class="k-val" id="k-last">–</div><div class="k-sub" id="k-last-m"></div></div></div>
-    <div class="card kpi"><span class="kpi-icon bg-indigo"><span class="msi">personal_injury</span></span><div class="kpi-body"><div class="k-label">สัดส่วนสะโพกหัก</div><div class="k-val" id="k-hip">–</div><div class="k-sub">อันตรายและค่ารักษาสูงที่สุด</div></div></div>
-  </section>
-
-  <section class="card">
-    <div class="card-head">
-      <h2><span class="hic"><span class="msi">show_chart</span></span>แนวโน้มรายเดือน</h2>
-      <div class="seg" role="tablist">
-        <button class="on" id="t-hosp" role="tab" aria-selected="true">แยกตามโรงพยาบาล (36 เดือน)</button>
-        <button id="t-fy" role="tab" aria-selected="false">เทียบปีงบประมาณ</button>
+    <section class="card" id="sec-trend">
+      <div class="card-head">
+        <h2><span class="hic"><span class="msi">bar_chart</span></span><span>แนวโน้มผู้ป่วยกระดูกหัก<small>1 หน่วย = 1 คน-เดือน</small></span></h2>
+        <div class="segs">
+          <div class="seg" role="tablist" aria-label="มุมมอง">
+            <button class="on" data-scope="total" role="tab" aria-selected="true">รวมจังหวัด</button>
+            <button data-scope="hosp" role="tab" aria-selected="false">แยกตาม รพ.</button>
+          </div>
+          <div class="seg" role="tablist" aria-label="ช่วงเวลา">
+            <button class="on" data-range="12" role="tab" aria-selected="true">12 เดือน</button>
+            <button data-range="36" role="tab" aria-selected="false">36 เดือน</button>
+            <button data-range="fy" role="tab" aria-selected="false">เทียบปีงบ</button>
+          </div>
+        </div>
       </div>
+      <div class="tr-wrap">
+        <div class="tr-stats" id="tr-stats"></div>
+        <div class="tr-main">
+          <div class="legend" id="tr-legend"></div>
+          <div class="chart"><canvas id="trend" role="img" aria-label="กราฟแนวโน้มรายเดือน"></canvas></div>
+        </div>
+      </div>
+      <p class="note" id="trend-note"></p>
+    </section>
+
+    <section class="card" id="sec-districts">
+      <h2><span class="hic"><span class="msi">location_on</span></span><span>รายอำเภอที่อยู่ของผู้ป่วย <small id="fy-label"></small></span></h2>
+      <div class="rows" id="districts"></div>
+      <p class="note">นับเฉพาะผู้ป่วยที่รักษาในโรงพยาบาลที่เข้าร่วม อำเภอที่ยังไม่เข้าร่วมแสดงเป็น "ยังไม่เข้าร่วม" ซึ่ง<b>ไม่ได้หมายความว่าไม่มีผู้ป่วย</b></p>
+    </section>
+
+    <section class="card" id="sec-compare">
+      <h2><span class="hic"><span class="msi">table_chart</span></span><span>เปรียบเทียบรายอำเภอ <small id="fy-label2"></small></span></h2>
+      <div class="tbl-wrap"><table id="dtable">
+        <thead><tr>
+          <th data-k="name">อำเภอ</th><th class="num" data-k="n">ยอดปีงบนี้</th><th class="num" data-k="prev">ปีงบก่อน (ช่วงเดียวกัน)</th>
+          <th class="num" data-k="change_pct">เปลี่ยนแปลง</th><th class="num" data-k="last3">3 เดือนล่าสุดที่ครบ</th>
+        </tr></thead>
+        <tbody id="dbody"></tbody><tfoot id="dfoot"></tfoot>
+      </table></div>
+      <p class="note">คลิกหัวคอลัมน์เพื่อเรียงลำดับ · นับตามอำเภอที่อยู่ของผู้ป่วยที่รักษาใน รพ. ที่เข้าร่วมเท่านั้น ไม่ใช่ยอดจริงของอำเภอ · "–" = ไม่มีข้อมูลให้เทียบ (ปีก่อนเป็น 0 หรืออำเภอยังไม่เข้าร่วม) · ยอดน้อยๆ เปลี่ยนแปลง % ได้มาก ควรอ่านควบคู่กับจำนวนจริง</p>
+    </section>
+
+    <div id="sec-profile">
+      <section class="grid3">
+        <div class="card"><h2><span class="hic"><span class="msi">wc</span></span>เพศ</h2><div class="rows" id="sex"></div></div>
+        <div class="card"><h2><span class="hic"><span class="msi">elderly</span></span>ช่วงอายุ</h2><div class="rows" id="age"></div></div>
+        <div class="card"><h2><span class="hic"><span class="msi">personal_injury</span></span>ตำแหน่งกระดูกหัก</h2><div class="rows" id="site"></div></div>
+      </section>
+      <section class="grid2">
+        <div class="card"><h2><span class="hic"><span class="msi">stethoscope</span></span>5 อันดับรหัสโรค (ICD-10)</h2><div class="rows" id="icd"></div></div>
+        <div class="card"><h2><span class="hic"><span class="msi">home_health</span></span>5 อันดับ รพ.สต. ที่ดูแลผู้ป่วย</h2><div class="rows" id="pcu"></div><p class="note">ไม่รวมผู้ป่วยที่ไม่มี รพ.สต. รับผิดชอบ</p></div>
+      </section>
     </div>
-    <div class="chart"><canvas id="trend" role="img" aria-label="กราฟแนวโน้มรายเดือน"></canvas></div>
-    <p class="note" id="trend-note">แท่งจางคือเดือนปัจจุบันที่ยังไม่สิ้นเดือน ตัวเลขยังเพิ่มขึ้นได้</p>
-  </section>
 
-  <section class="card">
-    <h2><span class="hic"><span class="msi">location_on</span></span>รายอำเภอที่อยู่ของผู้ป่วย <small id="fy-label"></small></h2>
-    <div class="rows" id="districts"></div>
-    <p class="note">นับเฉพาะผู้ป่วยที่รักษาในโรงพยาบาลที่เข้าร่วม อำเภอที่ยังไม่เข้าร่วมแสดงเป็น "ยังไม่เข้าร่วม" ซึ่ง<b>ไม่ได้หมายความว่าไม่มีผู้ป่วย</b></p>
-  </section>
+    <section class="card" id="sec-hosp">
+      <h2><span class="hic"><span class="msi">local_hospital</span></span>โรงพยาบาลที่เข้าร่วม</h2>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>โรงพยาบาล</th><th class="num">ยอดปีงบนี้</th><th class="num">หญิง</th><th class="num">ชาย</th><th class="num">60-69</th><th class="num">70-79</th><th class="num">80+</th><th class="num">สะโพก</th><th class="num">รับส่งต่อเข้า</th><th>ส่งข้อมูลล่าสุด</th></tr></thead>
+        <tbody id="hosp"></tbody>
+      </table></div>
+      <p class="note">ป้ายเหลือง "ข้อมูลอาจไม่ครบ" = ไม่ได้รับข้อมูลเกิน 3 วัน ยอดเดือนล่าสุดของโรงพยาบาลนั้นอาจต่ำกว่าจริง</p>
+    </section>
 
-  <section class="card">
-    <h2><span class="hic"><span class="msi">table_chart</span></span>เปรียบเทียบรายอำเภอ <small id="fy-label2"></small></h2>
-    <div class="tbl-wrap"><table id="dtable">
-      <thead><tr>
-        <th data-k="name">อำเภอ</th><th class="num" data-k="n">ยอดปีงบนี้</th><th class="num" data-k="prev">ปีงบก่อน (ช่วงเดียวกัน)</th>
-        <th class="num" data-k="change_pct">เปลี่ยนแปลง</th><th class="num" data-k="last3">3 เดือนล่าสุดที่ครบ</th>
-      </tr></thead>
-      <tbody id="dbody"></tbody><tfoot id="dfoot"></tfoot>
-    </table></div>
-    <p class="note">คลิกหัวคอลัมน์เพื่อเรียงลำดับ · นับตามอำเภอที่อยู่ของผู้ป่วยที่รักษาใน รพ. ที่เข้าร่วมเท่านั้น ไม่ใช่ยอดจริงของอำเภอ · "–" = ไม่มีข้อมูลให้เทียบ (ปีก่อนเป็น 0 หรืออำเภอยังไม่เข้าร่วม) · ยอดน้อยๆ เปลี่ยนแปลง % ได้มาก ควรอ่านควบคู่กับจำนวนจริง</p>
-  </section>
-
-  <section class="grid3">
-    <div class="card"><h2><span class="hic"><span class="msi">wc</span></span>เพศ</h2><div class="rows" id="sex"></div></div>
-    <div class="card"><h2><span class="hic"><span class="msi">elderly</span></span>ช่วงอายุ</h2><div class="rows" id="age"></div></div>
-    <div class="card"><h2><span class="hic"><span class="msi">personal_injury</span></span>ตำแหน่งกระดูกหัก</h2><div class="rows" id="site"></div></div>
-  </section>
-
-  <section class="grid2">
-    <div class="card"><h2><span class="hic"><span class="msi">stethoscope</span></span>5 อันดับรหัสโรค (ICD-10)</h2><div class="rows" id="icd"></div></div>
-    <div class="card"><h2><span class="hic"><span class="msi">home_health</span></span>5 อันดับ รพ.สต. ที่ดูแลผู้ป่วย</h2><div class="rows" id="pcu"></div><p class="note">ไม่รวมผู้ป่วยที่ไม่มี รพ.สต. รับผิดชอบ</p></div>
-  </section>
-
-  <section class="card">
-    <h2><span class="hic"><span class="msi">local_hospital</span></span>โรงพยาบาลที่เข้าร่วม</h2>
-    <div class="tbl-wrap"><table>
-      <thead><tr><th>โรงพยาบาล</th><th class="num">ยอดปีงบนี้</th><th class="num">หญิง</th><th class="num">ชาย</th><th class="num">60-69</th><th class="num">70-79</th><th class="num">80+</th><th class="num">สะโพก</th><th class="num">รับส่งต่อเข้า</th><th>ส่งข้อมูลล่าสุด</th></tr></thead>
-      <tbody id="hosp"></tbody>
-    </table></div>
-    <p class="note">ป้ายเหลือง "ข้อมูลอาจไม่ครบ" = ไม่ได้รับข้อมูลเกิน 3 วัน ยอดเดือนล่าสุดของโรงพยาบาลนั้นอาจต่ำกว่าจริง</p>
-  </section>
-</main>
-
-<footer class="foot"><div class="wrap">
-  <p><span class="msi sm">shield_person</span> <b>ข้อมูลนี้คือสถิติรวม ไม่มีข้อมูลรายบุคคล</b> โรงพยาบาลส่งขึ้นมาเฉพาะจำนวนนับ ไม่มีชื่อ เลขประจำตัวผู้ป่วย เลขบัตรประชาชน เบอร์โทร หรือที่อยู่</p>
-  <p>นิยาม: ผู้ป่วยไม่ซ้ำ อายุ ≥60 ปี โรคหลักกระดูกหักกลุ่ม S72, S52, S42, S22, S32 นับ 1 คนต่อเดือนต่อโรงพยาบาล ใช้ลักษณะจากการมาครั้งแรกของเดือน · ตัวเลขนี้ไม่ใช่สถิติทางการของกระทรวงสาธารณสุข และอาจไม่เท่ากับรายงานอื่นเพราะนิยามต่างกัน</p>
-  <p>ดูแลโดย โรงพยาบาลเชียงกลาง · รุ่นนิยาม <span id="defv">pc-1</span></p>
-</div></footer>
+    <footer class="foot">
+      <p><span class="msi sm">shield_person</span> <b>ข้อมูลนี้คือสถิติรวม ไม่มีข้อมูลรายบุคคล</b> โรงพยาบาลส่งขึ้นมาเฉพาะจำนวนนับ ไม่มีชื่อ เลขประจำตัวผู้ป่วย เลขบัตรประชาชน เบอร์โทร หรือที่อยู่</p>
+      <p>นิยาม: ผู้ป่วยไม่ซ้ำ อายุ ≥60 ปี โรคหลักกระดูกหักกลุ่ม S72, S52, S42, S22, S32 นับ 1 คนต่อเดือนต่อโรงพยาบาล ใช้ลักษณะจากการมาครั้งแรกของเดือน · ตัวเลขนี้ไม่ใช่สถิติทางการของกระทรวงสาธารณสุข และอาจไม่เท่ากับรายงานอื่นเพราะนิยามต่างกัน</p>
+      <p>ดูแลโดย โรงพยาบาลเชียงกลาง · รุ่นนิยาม <span id="defv">pc-1</span></p>
+    </footer>
+  </div>
+</div>
 <script src="vendor/chart.umd.js"></script>
 <script src="app.js"></script>
 <script src="bgicons.js"></script>
