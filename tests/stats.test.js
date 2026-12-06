@@ -29,7 +29,7 @@ test('fyOf: ต.ค.–ธ.ค. เป็นปีงบถัดไป (พ.ศ
   assert.equal(fyOf('2026-10'), 2570); assert.equal(fyOf('2026-09'), 2569); assert.equal(fyOf('2026-12'), 2570); assert.equal(fyOf('2027-01'), 2570);
 });
 test('KPI: ยอดสะสมปีงบ เทียบช่วงเดียวกันปีก่อน เดือนล่าสุดที่ครบ', async () => {
-  const s = await buildStats(await seed(), { now: NOW });
+  const s = await buildStats(await seed(), { now: NOW, fy: 2570 });
   assert.equal(s.fy, 2570);
   assert.equal(s.kpi.fy_total, 7);                    // 2+3+1+1
   assert.equal(s.kpi.prev_total, 9);                  // ต.ค.–ธ.ค. ของปีงบ 2569
@@ -38,7 +38,7 @@ test('KPI: ยอดสะสมปีงบ เทียบช่วงเด�
   assert.equal(s.kpi.hip_share, 85.7);                // S72 = 6 จาก 7
 });
 test('กราฟแนวโน้ม 36 เดือน แยกตาม รพ. และเดือนปัจจุบันเป็น partial', async () => {
-  const s = await buildStats(await seed(), { now: NOW });
+  const s = await buildStats(await seed(), { now: NOW, fy: 2570 });
   assert.equal(s.trend.months.length, 36);
   assert.equal(s.trend.months.at(-1), '2026-12');
   assert.equal(s.trend.partial_ym, '2026-12');
@@ -46,12 +46,12 @@ test('กราฟแนวโน้ม 36 เดือน แยกตาม �
   assert.equal(cc.data[s.trend.months.indexOf('2026-11')], 4);
 });
 test('เทียบปีงบ: 12 ช่องเริ่ม ต.ค. เดือนอนาคตเป็น null', async () => {
-  const s = await buildStats(await seed(), { now: NOW });
+  const s = await buildStats(await seed(), { now: NOW, fy: 2570 });
   assert.deepEqual(s.fy_compare[2570].slice(0, 4), [3, 4, 0, null]);
   assert.deepEqual(s.fy_compare[2569].slice(0, 6), [2, 2, 5, 0, 4, 0]);
 });
 test('รายอำเภอ: อำเภอที่ไม่มี รพ. เข้าร่วมเป็น joined=false (ไม่ใช่ 0)', async () => {
-  const s = await buildStats(await seed(), { now: NOW });
+  const s = await buildStats(await seed(), { now: NOW, fy: 2570 });
   const by = Object.fromEntries(s.districts.map(d => [d.code, d]));
   assert.deepEqual([by['5509'].joined, by['5509'].n], [true, 5]);
   assert.deepEqual([by['5505'].joined, by['5505'].n], [true, 1]);
@@ -62,7 +62,7 @@ test('รายอำเภอ: อำเภอที่ไม่มี รพ. 
 test('ลักษณะผู้ป่วย Top 5 ICD และ รพ.สต. (ใช้ชื่อถ้ามี ไม่งั้นใช้รหัส)', async () => {
   const db = await seed();
   await db.query(`insert into pcu_names values ('03456','รพ.สต.ทดสอบ','5509')`);
-  const s = await buildStats(db, { now: NOW });
+  const s = await buildStats(db, { now: NOW, fy: 2570 });
   assert.deepEqual(s.sex, { F: 7, M: 0 });
   assert.equal(s.age['70-79'], 7);
   assert.equal(s.top_icd[0].code, 'S720');
@@ -70,15 +70,16 @@ test('ลักษณะผู้ป่วย Top 5 ICD และ รพ.สต.
   assert.deepEqual(s.top_pcu, [{ code: '03456', name: 'รพ.สต.ทดสอบ', n: 2 }]);
 });
 test('ตาราง รพ.: ยอด รับส่งต่อ ส่งล่าสุด และป้าย stale เมื่อเกิน 3 วัน', async () => {
-  const s = await buildStats(await seed(), { now: NOW });
+  const s = await buildStats(await seed(), { now: NOW, fy: 2570 });
   const a = s.hospitals.find(h => h.hospcode === '10716'), b = s.hospitals.find(h => h.hospcode === '10717');
   assert.deepEqual([a.fy_total, a.referin, a.stale], [6, 3, false]);
   assert.deepEqual([b.fy_total, b.stale], [1, true]);
 });
-test('เลือกปีงบเอง และ fy ที่ไม่ถูกต้องตกกลับเป็นปีปัจจุบัน', async () => {
+test('เลือกปีงบเอง และ fy ที่ไม่ถูกต้องหรือไม่ระบุตกกลับเป็นปีงบที่ครบแล้วล่าสุด', async () => {
   const db = await seed();
   assert.equal((await buildStats(db, { now: NOW, fy: 2569 })).kpi.fy_total, 13);
-  assert.equal((await buildStats(db, { now: NOW, fy: 1999 })).fy, 2570);
+  assert.equal((await buildStats(db, { now: NOW, fy: 1999 })).fy, 2569);  // ค่าไม่ถูกต้อง → ปีงบที่ครบแล้วล่าสุด
+  assert.equal((await buildStats(db, { now: NOW })).fy, 2569);          // ไม่ระบุ → ค่าเริ่มต้นเดียวกัน
   assert.ok((await buildStats(db, { now: NOW })).fy_options.includes(2566));
 });
 test('ยังไม่มีข้อมูลเลย: ไม่ error และไม่หารศูนย์', async () => {
@@ -87,7 +88,7 @@ test('ยังไม่มีข้อมูลเลย: ไม่ error แ�
   assert.equal(s.kpi.last_full_month, null);
 });
 test('ผลลัพธ์ไม่มีฟิลด์ระบุตัวบุคคล', async () => {
-  const j = JSON.stringify(await buildStats(await seed(), { now: NOW }));
+  const j = JSON.stringify(await buildStats(await seed(), { now: NOW, fy: 2570 }));
   assert.ok(!/key_hash|report_key|"hn"|"cid"/i.test(j));
 });
 
@@ -98,7 +99,7 @@ test('migrate โหลดชื่อ รพ.สต. ของน่านใ�
 });
 
 test('ตารางรายอำเภอ: เทียบช่วงเดียวกันปีก่อน % และ 3 เดือนล่าสุดที่ครบ', async () => {
-  const s = await buildStats(await seed(), { now: NOW });
+  const s = await buildStats(await seed(), { now: NOW, fy: 2570 });
   const by = Object.fromEntries(s.districts.map(d => [d.code, d]));
   assert.deepEqual([by['5509'].n, by['5509'].prev, by['5509'].change_pct, by['5509'].last3], [5, 9, -44.4, 5]);
   assert.deepEqual([by['5505'].n, by['5505'].prev, by['5505'].change_pct, by['5505'].last3], [1, 0, null, 1]);
@@ -107,7 +108,7 @@ test('ตารางรายอำเภอ: เทียบช่วงเด
   assert.equal(s.districts_total.prev, 9);
 });
 test('ตาราง รพ.: แยกเพศ ช่วงอายุ และสัดส่วนสะโพก', async () => {
-  const s = await buildStats(await seed(), { now: NOW });
+  const s = await buildStats(await seed(), { now: NOW, fy: 2570 });
   const a = s.hospitals.find(h => h.hospcode === '10716');
   assert.deepEqual(a.sex, { F: 6, M: 0 });
   assert.deepEqual(a.age, { '60-69': 0, '70-79': 6, '80+': 0 });
