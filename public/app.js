@@ -52,6 +52,7 @@
     else { ch.textContent = (k.change_pct > 0 ? '+' : '') + k.change_pct + '%'; if (k.change_pct) ch.classList.add(k.change_pct > 0 ? 'up' : 'down'); $('k-prev').textContent = 'ปีงบก่อนช่วงเดียวกัน ' + th(k.prev_total) + ' คน-เดือน'; }
     $('k-last').textContent = k.last_full_month ? th(k.last_full_month.total) : '–';
     $('k-last-m').textContent = k.last_full_month ? monthLabel(k.last_full_month.ym) : '';
+    const ci = $('k-change-ic'); ci.className = 'kpi-icon ' + (k.change_pct > 0 ? 'bg-red' : k.change_pct < 0 ? 'bg-green' : 'bg-amber'); ci.firstChild.textContent = k.change_pct > 0 ? 'trending_up' : k.change_pct < 0 ? 'trending_down' : 'trending_flat';
     $('k-hip').textContent = k.hip_share === null ? '–' : k.hip_share + '%';
 
     rows('districts', [...s.districts.map(d => ({ label: d.name, n: d.n, off: !d.joined })), ...(s.outside ? [{ label: 'นอกจังหวัด', n: s.outside }] : [])]
