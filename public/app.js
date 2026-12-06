@@ -24,7 +24,7 @@
   // ชื่อยาวใช้ตัวย่อ: โรงพยาบาลส่งเสริมสุขภาพตำบล → รพ.สต.
   const abbr = (n) => String(n).replace(/โรงพยาบาลส่งเสริมสุขภาพตำบล\s*/g, 'รพ.สต.').replace(/โรงพยาบาล\s*/g, 'รพ.').trim();
 
-  // กราฟแท่งแนวตั้ง 5 อันดับ: ชื่อใต้แท่งขึ้นบรรทัดใหม่ให้อ่านครบ (ไม่ตัดคำ ไม่เอียง)
+  // กราฟแท่งแนวตั้ง 10 อันดับ: ชื่อใต้แท่งขึ้นบรรทัดใหม่ให้อ่านครบ (ไม่ตัดคำ ไม่เอียง)
   const wrap = (t) => {
     const m = /^(รพ\.สต\.)(.+)$/.exec(t), rest = m ? m[2] : t, head = m ? [m[1]] : [];
     const parts = rest.length > 13 && rest.includes(' ') ? [rest.slice(0, rest.lastIndexOf(' ', 13) > 0 ? rest.lastIndexOf(' ', 13) : rest.indexOf(' ')), rest.slice((rest.lastIndexOf(' ', 13) > 0 ? rest.lastIndexOf(' ', 13) : rest.indexOf(' ')) + 1)] : [rest];

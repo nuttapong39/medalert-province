@@ -59,7 +59,7 @@ test('รายอำเภอ: อำเภอที่ไม่มี รพ. 
   assert.equal(s.outside, 1);
   assert.deepEqual(s.coverage, { hospitals: 2, amphoes: 2, amphoes_total: 15 });
 });
-test('ลักษณะผู้ป่วย Top 5 ICD และ รพ.สต. (ใช้ชื่อถ้ามี ไม่งั้นใช้รหัส)', async () => {
+test('ลักษณะผู้ป่วย Top 10 ICD และ รพ.สต. (ใช้ชื่อถ้ามี ไม่งั้นใช้รหัส)', async () => {
   const db = await seed();
   await db.query(`insert into pcu_names values ('03456','รพ.สต.ทดสอบ','5509')`);
   const s = await buildStats(db, { now: NOW, fy: 2570 });
@@ -68,6 +68,13 @@ test('ลักษณะผู้ป่วย Top 5 ICD และ รพ.สต.
   assert.equal(s.top_icd[0].code, 'S720');
   assert.match(s.top_icd[0].name, /สะโพก/);
   assert.deepEqual(s.top_pcu, [{ code: '03456', name: 'รพ.สต.ทดสอบ', n: 2 }]);
+});
+test('Top 10: เรียงมากไปน้อยและตัดเหลือ 10 อันดับ', async () => {
+  const db = await seed();
+  for (let i = 1; i <= 12; i++) await put(db, '10716', '2026-11', 'pcu', '0' + String(3000 + i), i);   // 12 รพ.สต. ยอด 1..12
+  const s = await buildStats(db, { now: NOW, fy: 2570 });
+  assert.equal(s.top_pcu.length, 10);
+  assert.deepEqual(s.top_pcu.map(x => x.n), [12, 11, 10, 9, 8, 7, 6, 5, 4, 3]);
 });
 test('ตาราง รพ.: ยอด รับส่งต่อ ส่งล่าสุด และป้าย stale เมื่อเกิน 3 วัน', async () => {
   const s = await buildStats(await seed(), { now: NOW, fy: 2570 });

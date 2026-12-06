@@ -33,7 +33,7 @@ for (const [code, name, amp, base] of hosp) {
       add('age', AGE_BANDS[Math.floor(rnd() * rnd() * 3)], 1);
       const icd = ICDS[Math.floor(rnd() * rnd() * ICDS.length)];
       add('icd', icd, 1); add('site', icd.slice(0, 3), 1);
-      if (rnd() < 0.5) add('pcu', String(3000 + Math.floor(rnd() * 5)).padStart(5, '0'), 1);
+      if (rnd() < 0.5) add('pcu', String(3000 + Math.floor(rnd() * 10)).padStart(5, '0'), 1);
     }
     add('referin', 'all', Math.round(n * 0.15));
   }
@@ -41,7 +41,7 @@ for (const [code, name, amp, base] of hosp) {
   await db.query(`insert into submissions (hospcode, received_at, from_ym, to_ym, definition, rows) values ($1,$2,'2022-10','2026-12','pc-1',1)`,
     [code, new Date(now - (code === '99003' ? 6 * 86400e3 : 3600e3)).toISOString()]);
 }
-for (let i = 0; i < 5; i++) await db.query('insert into pcu_names values ($1,$2,$3) on conflict do nothing', [String(3000 + i).padStart(5, '0'), `รพ.สต.ตัวอย่าง ${i + 1}`, '5509']);
+for (let i = 0; i < 10; i++) await db.query('insert into pcu_names values ($1,$2,$3) on conflict do nothing', [String(3000 + i).padStart(5, '0'), i % 2 ? `โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านตัวอย่าง ${i + 1} ตำบลเชียงกลาง` : `โรงพยาบาลส่งเสริมสุขภาพตำบลตัวอย่าง ${i + 1}`, '5509']);
 await db.query(`insert into report_keys (hospcode, key_hash) values ('99001',$1)`, [hashKey('mak_' + 'd'.repeat(64))]);
 
 const root = join(fileURLToPath(import.meta.url), '..', '..', 'public');
