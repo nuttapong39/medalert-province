@@ -96,3 +96,22 @@ test('migrate โหลดชื่อ รพ.สต. ของน่านใ�
   const r = await db.query(`select count(*)::int c from pcu_names`);
   assert.ok(r[0].c > 100);
 });
+
+test('ตารางรายอำเภอ: เทียบช่วงเดียวกันปีก่อน % และ 3 เดือนล่าสุดที่ครบ', async () => {
+  const s = await buildStats(await seed(), { now: NOW });
+  const by = Object.fromEntries(s.districts.map(d => [d.code, d]));
+  assert.deepEqual([by['5509'].n, by['5509'].prev, by['5509'].change_pct, by['5509'].last3], [5, 9, -44.4, 5]);
+  assert.deepEqual([by['5505'].n, by['5505'].prev, by['5505'].change_pct, by['5505'].last3], [1, 0, null, 1]);
+  assert.deepEqual([by['5508'].joined, by['5508'].prev, by['5508'].change_pct, by['5508'].last3], [false, null, null, null]);
+  assert.equal(s.districts_total.n, 6);
+  assert.equal(s.districts_total.prev, 9);
+});
+test('ตาราง รพ.: แยกเพศ ช่วงอายุ และสัดส่วนสะโพก', async () => {
+  const s = await buildStats(await seed(), { now: NOW });
+  const a = s.hospitals.find(h => h.hospcode === '10716');
+  assert.deepEqual(a.sex, { F: 6, M: 0 });
+  assert.deepEqual(a.age, { '60-69': 0, '70-79': 6, '80+': 0 });
+  assert.equal(a.hip_share, 100);
+  const empty = (await buildStats(await freshDb(), { now: NOW }));
+  assert.deepEqual(empty.districts_total, { n: 0, prev: 0, change_pct: null, last3: 0 });
+});

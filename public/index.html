@@ -54,6 +54,18 @@
     <p class="note">นับเฉพาะผู้ป่วยที่รักษาในโรงพยาบาลที่เข้าร่วม อำเภอที่ยังไม่เข้าร่วมแสดงเป็น "ยังไม่เข้าร่วม" ซึ่ง<b>ไม่ได้หมายความว่าไม่มีผู้ป่วย</b></p>
   </section>
 
+  <section class="card">
+    <h2><span class="hic"><span class="msi">table_chart</span></span>เปรียบเทียบรายอำเภอ <small id="fy-label2"></small></h2>
+    <div class="tbl-wrap"><table id="dtable">
+      <thead><tr>
+        <th data-k="name">อำเภอ</th><th class="num" data-k="n">ยอดปีงบนี้</th><th class="num" data-k="prev">ปีงบก่อน (ช่วงเดียวกัน)</th>
+        <th class="num" data-k="change_pct">เปลี่ยนแปลง</th><th class="num" data-k="last3">3 เดือนล่าสุดที่ครบ</th>
+      </tr></thead>
+      <tbody id="dbody"></tbody><tfoot id="dfoot"></tfoot>
+    </table></div>
+    <p class="note">คลิกหัวคอลัมน์เพื่อเรียงลำดับ · นับตามอำเภอที่อยู่ของผู้ป่วยที่รักษาใน รพ. ที่เข้าร่วมเท่านั้น ไม่ใช่ยอดจริงของอำเภอ · "–" = ไม่มีข้อมูลให้เทียบ (ปีก่อนเป็น 0 หรืออำเภอยังไม่เข้าร่วม) · ยอดน้อยๆ เปลี่ยนแปลง % ได้มาก ควรอ่านควบคู่กับจำนวนจริง</p>
+  </section>
+
   <section class="grid3">
     <div class="card"><h2><span class="hic"><span class="msi">wc</span></span>เพศ</h2><div class="rows" id="sex"></div></div>
     <div class="card"><h2><span class="hic"><span class="msi">elderly</span></span>ช่วงอายุ</h2><div class="rows" id="age"></div></div>
@@ -68,7 +80,7 @@
   <section class="card">
     <h2><span class="hic"><span class="msi">local_hospital</span></span>โรงพยาบาลที่เข้าร่วม</h2>
     <div class="tbl-wrap"><table>
-      <thead><tr><th>โรงพยาบาล</th><th class="num">ยอดปีงบนี้</th><th class="num">รับส่งต่อเข้า</th><th>ส่งข้อมูลล่าสุด</th></tr></thead>
+      <thead><tr><th>โรงพยาบาล</th><th class="num">ยอดปีงบนี้</th><th class="num">หญิง</th><th class="num">ชาย</th><th class="num">60-69</th><th class="num">70-79</th><th class="num">80+</th><th class="num">สะโพก</th><th class="num">รับส่งต่อเข้า</th><th>ส่งข้อมูลล่าสุด</th></tr></thead>
       <tbody id="hosp"></tbody>
     </table></div>
     <p class="note">ป้ายเหลือง "ข้อมูลอาจไม่ครบ" = ไม่ได้รับข้อมูลเกิน 3 วัน ยอดเดือนล่าสุดของโรงพยาบาลนั้นอาจต่ำกว่าจริง</p>

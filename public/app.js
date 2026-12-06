@@ -36,6 +36,36 @@
     }
   }
 
+  let sortKey = 'n', sortDir = -1;
+  function drawTable() {
+    const d = data.districts.slice();
+    const val = (x) => x[sortKey] === null || x[sortKey] === undefined ? null : x[sortKey];
+    d.sort((x, y) => {
+      if (sortKey === 'name') return sortDir * x.name.localeCompare(y.name, 'th');
+      const a = val(x), b = val(y);
+      if (a === null && b === null) return x.name.localeCompare(y.name, 'th');
+      if (a === null) return 1; if (b === null) return -1;     // ไม่มีข้อมูลอยู่ท้ายเสมอ
+      return sortDir * (a - b) || x.name.localeCompare(y.name, 'th');
+    });
+    const num = (v) => v === null ? '–' : th(v);
+    const chg = (v) => { if (v === null) return el('td', 'num', '–'); const c = el('td', 'num ' + (v > 0 ? 'up' : v < 0 ? 'down' : ''), (v > 0 ? '+' : '') + v + '%'); return c; };
+    const body = $('dbody'); body.replaceChildren();
+    for (const x of d) {
+      const tr = el('tr', x.joined ? '' : 'off'), nm = el('td', '', x.name);
+      if (!x.joined) { nm.append(el('span', 'badge gray', 'ยังไม่เข้าร่วม')); tr.append(nm, el('td', 'num', '–'), el('td', 'num', '–'), el('td', 'num', '–'), el('td', 'num', '–')); }
+      else tr.append(nm, el('td', 'num', th(x.n)), el('td', 'num', num(x.prev)), chg(x.change_pct), el('td', 'num', num(x.last3)));
+      body.append(tr);
+    }
+    const t = data.districts_total, foot = $('dfoot'); foot.replaceChildren();
+    const tr = el('tr', 'total'); tr.append(el('td', '', 'รวมอำเภอที่เข้าร่วม'), el('td', 'num', th(t.n)), el('td', 'num', num(t.prev)), chg(t.change_pct), el('td', 'num', th(t.last3)));
+    foot.append(tr);
+    if (data.outside) { const o = el('tr'); o.append(el('td', '', 'นอกจังหวัด'), el('td', 'num', th(data.outside)), el('td', 'num', '–'), el('td', 'num', '–'), el('td', 'num', '–')); foot.append(o); }
+    document.querySelectorAll('#dtable th').forEach(h => h.dataset.dir = h.dataset.k === sortKey ? (sortDir < 0 ? 'desc' : 'asc') : '');
+  }
+  document.querySelectorAll('#dtable th').forEach(h => h.addEventListener('click', () => {
+    sortDir = h.dataset.k === sortKey ? -sortDir : (h.dataset.k === 'name' ? 1 : -1); sortKey = h.dataset.k; drawTable();
+  }));
+
   function render(s) {
     data = s;
     $('demo').hidden = !s.demo;
@@ -68,10 +98,14 @@
     for (const h of s.hospitals) {
       const tr = el('tr'), name = el('td', '', h.name);
       if (h.stale) name.append(el('span', 'badge', 'ข้อมูลอาจไม่ครบ'));
-      tr.append(name, el('td', 'num', th(h.fy_total)), el('td', 'num', th(h.referin)),
+      tr.append(name, el('td', 'num', th(h.fy_total)), el('td', 'num', th(h.sex.F)), el('td', 'num', th(h.sex.M)),
+        el('td', 'num', th(h.age['60-69'])), el('td', 'num', th(h.age['70-79'])), el('td', 'num', th(h.age['80+'])),
+        el('td', 'num', h.hip_share === null ? '–' : h.hip_share + '%'), el('td', 'num', th(h.referin)),
         el('td', '', h.last_submission ? new Date(h.last_submission).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : 'ยังไม่เคยส่ง'));
       tb.append(tr);
     }
+    $('fy-label2').textContent = 'ปีงบ ' + s.fy;
+    drawTable();
     drawChart();
   }
 

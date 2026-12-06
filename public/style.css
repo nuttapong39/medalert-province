@@ -69,3 +69,11 @@ th{background:#f8fafc;font-weight:600;color:var(--muted);font-size:.82rem}
 .card{box-shadow:0 4px 18px rgba(30,58,138,.08),var(--shadow)}
 .kpi:hover{box-shadow:0 6px 22px rgba(30,58,138,.16)}
 .chip{backdrop-filter:blur(4px)}
+
+#dtable th[data-k]{cursor:pointer;user-select:none;white-space:nowrap}
+#dtable th[data-dir=desc]::after{content:' ▼';font-size:.7em;color:var(--blue)}
+#dtable th[data-dir=asc]::after{content:' ▲';font-size:.7em;color:var(--blue)}
+td.up{color:var(--red);font-weight:600}td.down{color:var(--green);font-weight:600}
+tr.off td{color:var(--muted)}
+tfoot td{font-weight:600;background:#f8fafc}
+.badge.gray{background:#f1f5f9;color:var(--muted)}
