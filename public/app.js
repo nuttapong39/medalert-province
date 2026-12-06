@@ -218,8 +218,12 @@
 
     const tb = $('hosp'); tb.replaceChildren();
     for (const h of s.hospitals) {
-      const tr = el('tr'), name = el('td', '', h.name);
+      const tr = el('tr'), name = el('td', 'hname');
+      const sent = h.last_submission ? 'ส่งยอดล่าสุด ' + new Date(h.last_submission).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : 'ยังไม่เคยส่งยอด';
+      const dot = el('span', 'live-dot' + (h.stale ? '' : ' on')); dot.title = sent; dot.setAttribute('aria-hidden', 'true');
+      name.append(dot, h.name);
       if (h.stale) name.append(el('span', 'badge', 'ข้อมูลอาจไม่ครบ'));
+      else name.append(el('span', 'badge live', 'Active'));
       tr.append(name, el('td', 'num', th(h.fy_total)), el('td', 'num', th(h.sex.F)), el('td', 'num', th(h.sex.M)),
         el('td', 'num', th(h.age['60-69'])), el('td', 'num', th(h.age['70-79'])), el('td', 'num', th(h.age['80+'])),
         el('td', 'num', h.hip_share === null ? '–' : h.hip_share + '%'), el('td', 'num', th(h.referin)),

@@ -120,6 +120,13 @@ tr.total td{font-weight:600;background:#f8fafc}
 td.up{color:var(--red)}td.down{color:var(--green)}
 .badge{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:6px;background:#fef3c7;color:#92400e;font-size:.74rem;font-weight:500}
 .badge.gray{background:#f1f5f9;color:#64748b}
+.badge.live{background:#d1fae5;color:#047857}
+/* จุดสถานะ: เขียวกระพริบ = Active (ส่งยอดภายใน 3 วัน) · เทา = ไม่ Active */
+.live-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#cbd5e1;margin-right:8px;vertical-align:middle;flex:none}
+.live-dot.on{background:#10b981;animation:livepulse 1.6s ease-out infinite}
+@keyframes livepulse{0%{box-shadow:0 0 0 0 rgba(16,185,129,.65)}70%{box-shadow:0 0 0 8px rgba(16,185,129,0)}100%{box-shadow:0 0 0 0 rgba(16,185,129,0)}}
+@media (prefers-reduced-motion:reduce){.live-dot.on{animation:none}}
+.note .live-dot{margin-right:6px}
 #dtable th[data-k]{cursor:pointer;user-select:none;white-space:nowrap}
 #dtable th[data-dir=desc]::after{content:' ▼';font-size:.7em;color:var(--blue)}
 #dtable th[data-dir=asc]::after{content:' ▲';font-size:.7em;color:var(--blue)}
