@@ -121,6 +121,7 @@ td.up{color:var(--red)}td.down{color:var(--green)}
 .badge{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:6px;background:#fef3c7;color:#92400e;font-size:.74rem;font-weight:500}
 .badge.gray{background:#f1f5f9;color:#64748b}
 .badge.live{background:#d1fae5;color:#047857}
+td.hname{white-space:nowrap}
 /* จุดสถานะ: เขียวกระพริบ = Active (ส่งยอดภายใน 3 วัน) · เทา = ไม่ Active */
 .live-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#cbd5e1;margin-right:8px;vertical-align:middle;flex:none}
 .live-dot.on{background:#10b981;animation:livepulse 1.6s ease-out infinite}
@@ -132,8 +133,18 @@ td.up{color:var(--red)}td.down{color:var(--green)}
 #dtable th[data-dir=asc]::after{content:' ▲';font-size:.7em;color:var(--blue)}
 tr.off td{color:var(--muted)}
 .err{background:#fee2e2;color:#991b1b;border-radius:10px;padding:10px 14px;margin-bottom:16px}
-.foot{border-top:1px solid var(--line);padding:16px 0 26px;color:var(--muted);font-size:.8rem}
-.foot p{margin:6px 0}
+/* footer: แถบเขียวเข้มเด่น บอกชัดว่าใครพัฒนา */
+.foot{position:relative;overflow:hidden;display:flex;align-items:center;gap:18px;margin:8px 0 26px;padding:20px 26px;border-radius:14px;color:#fff;
+  background:linear-gradient(120deg,#022c22 0,#065f46 55%,#059669 100%);box-shadow:0 10px 26px rgba(6,95,70,.28)}
+.foot::before{content:"";position:absolute;top:-60%;right:-6%;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(110,231,183,.28),transparent 68%);pointer-events:none}
+.foot-ic{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:#6ee7b7}
+.foot-ic .msi{font-size:30px}
+.foot-main{display:flex;flex-direction:column;min-width:0;position:relative}
+.foot-main small{font-size:.72rem;letter-spacing:.08em;color:#6ee7b7;font-weight:500}
+.foot-main b{font-family:Kanit,system-ui,sans-serif;font-size:1.3rem;font-weight:600;line-height:1.25}
+.foot-main span{font-size:.82rem;color:#d1fae5}
+.foot-copy{margin-left:auto;text-align:right;position:relative;font-family:Kanit,system-ui,sans-serif;font-size:1.05rem;font-weight:500;white-space:nowrap}
+.foot-copy small{display:block;font-size:.72rem;font-weight:400;color:#a7f3d0}
 
 /* ---- มือถือ/แท็บเล็ต ---- */
 @media (max-width:1000px){
@@ -144,6 +155,7 @@ tr.off td{color:var(--muted)}
   .tr-wrap{grid-template-columns:minmax(0,1fr)}.tr-stats{border-right:0;border-bottom:1px solid var(--line);padding:0 0 12px}
   .chart{height:280px}.ph-t h1{font-size:1.3rem}.content{padding:16px 14px 6px}.topbar{padding:0 14px}.clock b{font-size:.78rem}
 }
+@media (max-width:640px){.foot{flex-wrap:wrap;padding:18px}.foot-copy{margin-left:0;text-align:left;white-space:normal;width:100%;padding-top:10px;border-top:1px solid rgba(255,255,255,.18)}.foot-main b{font-size:1.1rem}}
 @media (max-width:520px){.kpis{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(90px,32%) 1fr 76px}.clock{display:none}}
 
 /* ---- effect ตอนเปิดหน้า (เปิดเฉพาะเมื่อ fx.js ตรวจแล้วว่าผู้ใช้ไม่ได้ตั้งค่าลดการเคลื่อนไหว) ---- */

@@ -191,7 +191,7 @@
   function render(s) {
     data = s;
     $('demo').hidden = !s.demo;
-    $('defv').textContent = s.definition;
+    $('yr').textContent = new Date().getFullYear() + 543;
     $('coverage').textContent = `เข้าร่วมแล้ว ${s.coverage.hospitals} โรงพยาบาล · ครอบคลุม ${s.coverage.amphoes} จาก ${s.coverage.amphoes_total} อำเภอ`;
     $('updated').textContent = 'ปรับปรุงล่าสุด ' + new Date(s.generated_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
     const sel = $('fy'); sel.replaceChildren(...s.fy_options.map(f => { const o = el('option', '', 'ปีงบ ' + f); o.value = f; o.selected = f === s.fy; return o; }));
