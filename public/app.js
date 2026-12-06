@@ -24,19 +24,34 @@
   // ชื่อยาวใช้ตัวย่อ: โรงพยาบาลส่งเสริมสุขภาพตำบล → รพ.สต.
   const abbr = (n) => String(n).replace(/โรงพยาบาลส่งเสริมสุขภาพตำบล\s*/g, 'รพ.สต.').replace(/โรงพยาบาล\s*/g, 'รพ.').trim();
 
-  // กราฟแท่งแนวตั้ง 10 อันดับ: ชื่อใต้แท่งขึ้นบรรทัดใหม่ให้อ่านครบ (ไม่ตัดคำ ไม่เอียง)
-  const wrap = (t) => {
-    const m = /^(รพ\.สต\.)(.+)$/.exec(t), rest = m ? m[2] : t, head = m ? [m[1]] : [];
-    const parts = rest.length > 13 && rest.includes(' ') ? [rest.slice(0, rest.lastIndexOf(' ', 13) > 0 ? rest.lastIndexOf(' ', 13) : rest.indexOf(' ')), rest.slice((rest.lastIndexOf(' ', 13) > 0 ? rest.lastIndexOf(' ', 13) : rest.indexOf(' ')) + 1)] : [rest];
-    return [...head, ...parts].filter(Boolean);
+  // ชื่อภาษาไทยยาว: แบ่งเป็น 2 บรรทัดตามขอบเขตคำ (Intl.Segmenter) ให้ความยาวสองบรรทัดใกล้เคียงกัน
+  const twoLines = (t) => {
+    if (t.length <= 14) return [t];
+    let words;
+    try { words = [...new Intl.Segmenter('th', { granularity: 'word' }).segment(t)].map(x => x.segment); } catch (e) { words = t.split(''); }
+    let best = 0, bestDiff = Infinity, acc = 0;
+    for (let i = 0; i < words.length - 1; i++) { acc += words[i].length; const d = Math.abs(acc - (t.length - acc)); if (d < bestDiff) { bestDiff = d; best = acc; } }
+    return best ? [t.slice(0, best).trim(), t.slice(best).trim()] : [t];
   };
+  const wrapPcu = (t) => { const m = /^(รพ\.สต\.)(.+)$/.exec(t), rest = m ? m[2] : t, head = m ? [m[1]] : []; return [...head, ...(rest.length > 13 && rest.includes(' ') ? (() => { const cut = rest.lastIndexOf(' ', 13) > 0 ? rest.lastIndexOf(' ', 13) : rest.indexOf(' '); return [rest.slice(0, cut), rest.slice(cut + 1)]; })() : [rest])].filter(Boolean); };
+
+  // ข้อความช่วงเวลาของยอดในการ์ด เช่น "ช่วงเวลา: ต.ค. 2569 – ธ.ค. 2569 (ปีงบ 2570) · เดือนล่าสุดยังไม่ครบเดือน"
+  const ymTh = (ym) => new Date(ym + '-01T00:00:00').toLocaleDateString('th-TH', { month: 'short', year: 'numeric' });
+  function period(id) {
+    const p = data.period, box = $(id + '-period'); box.replaceChildren(el('span', 'msi', 'date_range'));
+    const t = el('span'); t.append('ช่วงเวลา: '); t.append(el('b', '', ymTh(p.from) + ' – ' + ymTh(p.to)));
+    t.append(` (ปีงบ ${data.fy})` + (p.partial ? ' · เดือนล่าสุดยังไม่ครบเดือน' : '')); box.append(t);
+  }
+
+  // กราฟแท่งแนวตั้ง 10 อันดับ: items = [{ lines: [บรรทัดใต้แท่ง], title: หัวข้อ tooltip, n }]
   const hb = {};
-  function hbar(id, labels, values) {
-    const box = $(id + '-box'), cv = $(id + '-c');
+  function hbar(id, items, fontSize) {
+    const box = $(id + '-box'), cv = $(id + '-c'), values = items.map(i => i.n);
     box.querySelectorAll('.note').forEach(e => e.remove());
     if (hb[id]) { hb[id].destroy(); hb[id] = null; }
-    if (!labels.length) { cv.hidden = true; box.style.height = 'auto'; box.append(el('p', 'note', 'ยังไม่มีข้อมูล')); return; }
-    cv.hidden = false; box.style.height = '340px';
+    period(id);
+    if (!items.length) { cv.hidden = true; box.style.height = 'auto'; box.append(el('p', 'note', 'ยังไม่มีข้อมูล')); return; }
+    cv.hidden = false; box.style.height = '380px';
     FX.whenIn(FX.cardOf(box), 'hb-' + id, () => {
       if (hb[id]) hb[id].destroy();
       const labelPlugin = { id: 'hbl', afterDatasetsDraw(c) {
@@ -45,11 +60,13 @@
         ctx.restore();
       } };
       hb[id] = new Chart(cv, { type: 'bar', plugins: [labelPlugin],
-        data: { labels: labels.map(wrap), datasets: [{ data: values, backgroundColor: '#059669', borderRadius: 6, maxBarThickness: 64 }] },
+        data: { labels: items.map(i => i.lines), datasets: [{ data: values, backgroundColor: '#059669', hoverBackgroundColor: '#047857', borderRadius: 6, maxBarThickness: 64 }] },
         options: { responsive: true, maintainAspectRatio: false, animation: FX.chartAnimation, layout: { padding: { top: 24 } },
-          plugins: { legend: { display: false }, tooltip: { callbacks: { title: (c) => labels[c[0].dataIndex], label: (c) => th(c.parsed.y) + ' คน-เดือน' } } },
+          interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { display: false }, tooltip: { enabled: true, padding: 10, titleFont: { size: 13 }, bodyFont: { size: 13 },
+            callbacks: { title: (c) => items[c[0].dataIndex].title, label: (c) => th(c.parsed.y) + ' คน-เดือน' } } },
           scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f7' }, title: { display: true, text: 'คน-เดือน' } },
-            x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 0, minRotation: 0, font: { size: 12 } } } } } });
+            x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 0, minRotation: 0, font: { size: fontSize } } } } } });
     });
   }
 
@@ -166,8 +183,8 @@
     rows('age', Object.entries(s.age).map(([l, n]) => ({ label: l + ' ปี', n })));
     const SITE = { S72: 'สะโพก (S72)', S52: 'แขนท่อนล่าง (S52)', S42: 'ต้นแขน (S42)', S22: 'ซี่โครง/อก (S22)', S32: 'สันหลังเอว/เชิงกราน (S32)' };
     rows('site', Object.entries(s.site).map(([c, n]) => ({ label: SITE[c], n })));
-    hbar('icd', s.top_icd.map(i => i.code), s.top_icd.map(i => i.n));                                      // ICD-10 แสดงเฉพาะรหัส
-    hbar('pcu', s.top_pcu.map(i => abbr(i.name)), s.top_pcu.map(i => i.n));
+    hbar('icd', s.top_icd.map(i => ({ lines: [i.code, ...twoLines(i.name)], title: i.code + ' ' + i.name, n: i.n })), 11);   // รหัส + ชื่อภาษาไทย 2 บรรทัด
+    hbar('pcu', s.top_pcu.map(i => ({ lines: wrapPcu(abbr(i.name)), title: abbr(i.name), n: i.n })), 12);
 
     const tb = $('hosp'); tb.replaceChildren();
     for (const h of s.hospitals) {

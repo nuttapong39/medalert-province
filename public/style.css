@@ -91,6 +91,9 @@ a{color:var(--blue)}
 .lg-part{width:11px;height:11px;background:repeating-linear-gradient(45deg,#059669,#059669 2px,#fff 2px,#fff 4px)}
 .chart{position:relative;height:360px}
 .chart.hb{height:auto}
+.period{display:flex;align-items:center;gap:6px;margin:-4px 0 6px;font-size:.82rem;color:var(--muted)}
+.period .msi{font-size:17px;color:var(--green);font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24}
+.period b{color:var(--text);font-weight:500}
 
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
