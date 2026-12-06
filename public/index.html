@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>สถิติผู้สูงอายุกระดูกหักจากการพลัดตกหกล้ม · จังหวัดน่าน</title>
+<meta name="description" content="แนวโน้มจำนวนผู้สูงอายุ 60 ปีขึ้นไปที่กระดูกหักจากการพลัดตกหกล้ม จากโรงพยาบาลในจังหวัดน่านที่เข้าร่วม ข้อมูลสถิติรวม ไม่มีข้อมูลรายบุคคล">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600&family=Sarabun:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="demo" id="demo" hidden>ข้อมูลตัวอย่างสำหรับทดสอบหน้าเว็บ ไม่ใช่สถิติจริง</div>
+<header class="top">
+  <div class="wrap">
+    <div class="eyebrow">จังหวัดน่าน · โรงพยาบาลที่เข้าร่วม</div>
+    <h1>ผู้สูงอายุกระดูกหักจากการพลัดตกหกล้ม</h1>
+    <p class="def">นับเป็น <b>จำนวนคนต่อเดือน</b> ผู้ป่วยอายุ 60 ปีขึ้นไปที่มีโรคหลักเป็นกระดูกหัก (สะโพก แขนท่อนล่าง ต้นแขน ซี่โครง/อก และสันหลัง/เชิงกราน) ไม่รวมรายที่รับส่งต่อมา เพื่อไม่ให้นับซ้ำ</p>
+    <div class="meta">
+      <span class="chip" id="coverage">กำลังโหลด…</span>
+      <span class="chip" id="updated"></span>
+      <label class="fy">ปีงบประมาณ <select id="fy" aria-label="เลือกปีงบประมาณ"></select></label>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="err" id="err" hidden>โหลดข้อมูลไม่สำเร็จ กรุณาลองใหม่อีกครั้ง</div>
+
+  <section class="kpis" aria-label="ตัวเลขสำคัญ">
+    <div class="card kpi"><div class="k-label">ยอดสะสมปีงบประมาณนี้</div><div class="k-val" id="k-total">–</div><div class="k-sub">คน-เดือน</div></div>
+    <div class="card kpi"><div class="k-label">เทียบช่วงเดียวกันของปีงบก่อน</div><div class="k-val" id="k-change">–</div><div class="k-sub" id="k-prev"></div></div>
+    <div class="card kpi"><div class="k-label">เดือนล่าสุดที่ครบเดือน</div><div class="k-val" id="k-last">–</div><div class="k-sub" id="k-last-m"></div></div>
+    <div class="card kpi"><div class="k-label">สัดส่วนสะโพกหัก</div><div class="k-val" id="k-hip">–</div><div class="k-sub">อันตรายและค่ารักษาสูงที่สุด</div></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>แนวโน้มรายเดือน</h2>
+      <div class="seg" role="tablist">
+        <button class="on" id="t-hosp" role="tab" aria-selected="true">แยกตามโรงพยาบาล (36 เดือน)</button>
+        <button id="t-fy" role="tab" aria-selected="false">เทียบปีงบประมาณ</button>
+      </div>
+    </div>
+    <div class="chart"><canvas id="trend" role="img" aria-label="กราฟแนวโน้มรายเดือน"></canvas></div>
+    <p class="note" id="trend-note">แท่งจางคือเดือนปัจจุบันที่ยังไม่สิ้นเดือน ตัวเลขยังเพิ่มขึ้นได้</p>
+  </section>
+
+  <section class="card">
+    <h2>รายอำเภอที่อยู่ของผู้ป่วย <small id="fy-label"></small></h2>
+    <div class="rows" id="districts"></div>
+    <p class="note">นับเฉพาะผู้ป่วยที่รักษาในโรงพยาบาลที่เข้าร่วม อำเภอที่ยังไม่เข้าร่วมแสดงเป็น "ยังไม่เข้าร่วม" ซึ่ง<b>ไม่ได้หมายความว่าไม่มีผู้ป่วย</b></p>
+  </section>
+
+  <section class="grid3">
+    <div class="card"><h2>เพศ</h2><div class="rows" id="sex"></div></div>
+    <div class="card"><h2>ช่วงอายุ</h2><div class="rows" id="age"></div></div>
+    <div class="card"><h2>ตำแหน่งกระดูกหัก</h2><div class="rows" id="site"></div></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card"><h2>5 อันดับรหัสโรค (ICD-10)</h2><div class="rows" id="icd"></div></div>
+    <div class="card"><h2>5 อันดับ รพ.สต. ที่ดูแลผู้ป่วย</h2><div class="rows" id="pcu"></div><p class="note">ไม่รวมผู้ป่วยที่ไม่มี รพ.สต. รับผิดชอบ</p></div>
+  </section>
+
+  <section class="card">
+    <h2>โรงพยาบาลที่เข้าร่วม</h2>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>โรงพยาบาล</th><th class="num">ยอดปีงบนี้</th><th class="num">รับส่งต่อเข้า</th><th>ส่งข้อมูลล่าสุด</th></tr></thead>
+      <tbody id="hosp"></tbody>
+    </table></div>
+    <p class="note">ป้ายเหลือง "ข้อมูลอาจไม่ครบ" = ไม่ได้รับข้อมูลเกิน 3 วัน ยอดเดือนล่าสุดของโรงพยาบาลนั้นอาจต่ำกว่าจริง</p>
+  </section>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <p><b>ข้อมูลนี้คือสถิติรวม ไม่มีข้อมูลรายบุคคล</b> โรงพยาบาลส่งขึ้นมาเฉพาะจำนวนนับ ไม่มีชื่อ เลขประจำตัวผู้ป่วย เลขบัตรประชาชน เบอร์โทร หรือที่อยู่</p>
+  <p>นิยาม: ผู้ป่วยไม่ซ้ำ อายุ ≥60 ปี โรคหลักกระดูกหักกลุ่ม S72, S52, S42, S22, S32 นับ 1 คนต่อเดือนต่อโรงพยาบาล ใช้ลักษณะจากการมาครั้งแรกของเดือน · ตัวเลขนี้ไม่ใช่สถิติทางการของกระทรวงสาธารณสุข และอาจไม่เท่ากับรายงานอื่นเพราะนิยามต่างกัน</p>
+  <p>ดูแลโดย โรงพยาบาลเชียงกลาง · รุ่นนิยาม <span id="defv">pc-1</span></p>
+</div></footer>
+<script src="vendor/chart.umd.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

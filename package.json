@@ -1,0 +1,19 @@
+{
+  "name": "medalert-province",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Provincial Dashboard: รวมยอดสถิติผู้สูงอายุกระดูกหักจาก รพ. ที่ใช้ MedAlert (ไม่มีข้อมูลรายบุคคล)",
+  "scripts": {
+    "test": "node --test",
+    "dev": "node scripts/dev.js",
+    "migrate": "node scripts/migrate.js"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "chart.js": "^4.4.0"
+  }
+}
