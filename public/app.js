@@ -20,9 +20,10 @@
     }
   }
 
-  function drawChart() {
+  function drawChart() { FX.whenIn(FX.cardOf($('trend')), 'chart', buildChart); }   // วาดเมื่อการ์ดเข้าจอ กราฟจึงงอกให้เห็น
+  function buildChart() {
     if (chart) chart.destroy();
-    const cfg = { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: 'คน' } } } };
+    const cfg = { responsive: true, animation: FX.chartAnimation, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: 'คน' } } } };
     if (mode === 'hosp') {
       const t = data.trend, last = t.months.length - 1;
       const sets = t.hospitals.map((h, i) => ({ label: h.name, data: h.data, stack: 's', backgroundColor: (c) => COLORS[i % 8] + (c.dataIndex === last ? '66' : 'ff') }));
@@ -107,6 +108,7 @@
     $('fy-label2').textContent = 'ปีงบ ' + s.fy;
     drawTable();
     drawChart();
+    FX.run();
   }
 
   function load(fy) {
