@@ -90,3 +90,9 @@ test('ผลลัพธ์ไม่มีฟิลด์ระบุตัว�
   const j = JSON.stringify(await buildStats(await seed(), { now: NOW }));
   assert.ok(!/key_hash|report_key|"hn"|"cid"/i.test(j));
 });
+
+test('migrate โหลดชื่อ รพ.สต. ของน่านให้พร้อมใช้', async () => {
+  const db = await freshDb();
+  const r = await db.query(`select count(*)::int c from pcu_names`);
+  assert.ok(r[0].c > 100);
+});
