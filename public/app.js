@@ -21,6 +21,38 @@
     }
   }
 
+  // ชื่อยาวใช้ตัวย่อ: โรงพยาบาลส่งเสริมสุขภาพตำบล → รพ.สต.
+  const abbr = (n) => String(n).replace(/โรงพยาบาลส่งเสริมสุขภาพตำบล\s*/g, 'รพ.สต.').replace(/โรงพยาบาล\s*/g, 'รพ.').trim();
+
+  // กราฟแท่งแนวตั้ง 5 อันดับ: ชื่อใต้แท่งขึ้นบรรทัดใหม่ให้อ่านครบ (ไม่ตัดคำ ไม่เอียง)
+  const wrap = (t) => {
+    const m = /^(รพ\.สต\.)(.+)$/.exec(t), rest = m ? m[2] : t, head = m ? [m[1]] : [];
+    const parts = rest.length > 13 && rest.includes(' ') ? [rest.slice(0, rest.lastIndexOf(' ', 13) > 0 ? rest.lastIndexOf(' ', 13) : rest.indexOf(' ')), rest.slice((rest.lastIndexOf(' ', 13) > 0 ? rest.lastIndexOf(' ', 13) : rest.indexOf(' ')) + 1)] : [rest];
+    return [...head, ...parts].filter(Boolean);
+  };
+  const hb = {};
+  function hbar(id, labels, values) {
+    const box = $(id + '-box'), cv = $(id + '-c');
+    box.querySelectorAll('.note').forEach(e => e.remove());
+    if (hb[id]) { hb[id].destroy(); hb[id] = null; }
+    if (!labels.length) { cv.hidden = true; box.style.height = 'auto'; box.append(el('p', 'note', 'ยังไม่มีข้อมูล')); return; }
+    cv.hidden = false; box.style.height = '340px';
+    FX.whenIn(FX.cardOf(box), 'hb-' + id, () => {
+      if (hb[id]) hb[id].destroy();
+      const labelPlugin = { id: 'hbl', afterDatasetsDraw(c) {
+        const { ctx } = c; ctx.save(); ctx.fillStyle = '#334155'; ctx.font = '500 13px Kanit'; ctx.textAlign = 'center';
+        c.getDatasetMeta(0).data.forEach((bar, i) => ctx.fillText(th(values[i]), bar.x, bar.y - 7));
+        ctx.restore();
+      } };
+      hb[id] = new Chart(cv, { type: 'bar', plugins: [labelPlugin],
+        data: { labels: labels.map(wrap), datasets: [{ data: values, backgroundColor: '#059669', borderRadius: 6, maxBarThickness: 64 }] },
+        options: { responsive: true, maintainAspectRatio: false, animation: FX.chartAnimation, layout: { padding: { top: 24 } },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { title: (c) => labels[c[0].dataIndex], label: (c) => th(c.parsed.y) + ' คน-เดือน' } } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f7' }, title: { display: true, text: 'คน-เดือน' } },
+            x: { grid: { display: false }, ticks: { autoSkip: false, maxRotation: 0, minRotation: 0, font: { size: 12 } } } } } });
+    });
+  }
+
   function drawChart() { FX.whenIn(FX.cardOf($('trend')), 'chart', buildChart); }   // วาดเมื่อการ์ดเข้าจอ กราฟจึงงอกให้เห็น
 
   const sum = (a) => a.reduce((x, y) => x + (y || 0), 0);
@@ -134,8 +166,8 @@
     rows('age', Object.entries(s.age).map(([l, n]) => ({ label: l + ' ปี', n })));
     const SITE = { S72: 'สะโพก (S72)', S52: 'แขนท่อนล่าง (S52)', S42: 'ต้นแขน (S42)', S22: 'ซี่โครง/อก (S22)', S32: 'สันหลังเอว/เชิงกราน (S32)' };
     rows('site', Object.entries(s.site).map(([c, n]) => ({ label: SITE[c], n })));
-    rows('icd', s.top_icd.map(i => ({ label: `${i.code} ${i.name}`, n: i.n })));
-    rows('pcu', s.top_pcu.map(i => ({ label: i.name, n: i.n })));
+    hbar('icd', s.top_icd.map(i => i.code), s.top_icd.map(i => i.n));                                      // ICD-10 แสดงเฉพาะรหัส
+    hbar('pcu', s.top_pcu.map(i => abbr(i.name)), s.top_pcu.map(i => i.n));
 
     const tb = $('hosp'); tb.replaceChildren();
     for (const h of s.hospitals) {
