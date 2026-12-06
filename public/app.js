@@ -50,8 +50,8 @@
     box.querySelectorAll('.note').forEach(e => e.remove());
     if (hb[id]) { hb[id].destroy(); hb[id] = null; }
     period(id);
-    if (!items.length) { cv.hidden = true; box.style.height = 'auto'; box.append(el('p', 'note', 'ยังไม่มีข้อมูล')); return; }
-    cv.hidden = false; box.style.height = '380px';
+    if (!items.length) { cv.hidden = true; box.style.height = 'auto'; cv.parentElement.style.height = 'auto'; cv.parentElement.style.minWidth = '0'; box.append(el('p', 'note', 'ยังไม่มีข้อมูล')); return; }
+    cv.hidden = false; box.style.height = 'auto'; const inn = cv.parentElement; inn.style.height = '380px'; inn.style.minWidth = items.length * (id === 'icd' ? 96 : 84) + 'px';   // จอแคบ: กราฟกว้างพอให้ชื่อไม่ซ้อน แล้วเลื่อนดูด้านข้าง
     FX.whenIn(FX.cardOf(box), 'hb-' + id, () => {
       if (hb[id]) hb[id].destroy();
       const labelPlugin = { id: 'hbl', afterDatasetsDraw(c) {

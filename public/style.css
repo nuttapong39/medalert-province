@@ -91,7 +91,8 @@ a{color:var(--blue)}
 .lg-bar{width:11px;height:11px;border-radius:3px}.lg-line{width:16px;height:0;border-top:2px solid #94a3b8}
 .lg-part{width:11px;height:11px;background:repeating-linear-gradient(45deg,#059669,#059669 2px,#fff 2px,#fff 4px)}
 .chart{position:relative;height:360px}
-.chart.hb{height:auto}
+.chart.hb{height:auto;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.hb-in{position:relative}
 .period{display:flex;align-items:center;gap:6px;margin:-4px 0 6px;font-size:.82rem;color:var(--muted)}
 .period .msi{font-size:17px;color:var(--green);font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24}
 .period b{color:var(--text);font-weight:500}
@@ -141,6 +142,15 @@ html.fx .card.in{opacity:1;transform:none}
 .kpis .card:nth-child(2),.grid3 .card:nth-child(2),.grid2 .card:nth-child(2){--d:.08s}
 .kpis .card:nth-child(3),.grid3 .card:nth-child(3){--d:.16s}
 .kpis .card:nth-child(4){--d:.24s}
+
+/* แสงเงาสะท้อนเลื่อนผ่าน 4 การ์ดบนสุด 1 ครั้งหลังการ์ดเด้งขึ้น (เฉพาะเมื่อไม่ได้ตั้งค่าลดการเคลื่อนไหว) */
+html.fx .kpi{position:relative;overflow:hidden}
+html.fx .kpi>*{position:relative;z-index:1}   /* ตัวเลขอยู่เหนือแสง ไม่จางลง */
+html.fx .kpi::after{content:"";position:absolute;top:0;bottom:0;left:0;width:55%;pointer-events:none;opacity:0;
+  z-index:0;background:linear-gradient(105deg,rgba(16,185,129,0) 0,rgba(16,185,129,.10) 30%,rgba(110,231,183,.42) 50%,rgba(16,185,129,.10) 70%,rgba(16,185,129,0) 100%);
+  transform:translateX(-130%) skewX(-18deg)}
+html.fx .kpi.in::after{animation:kshine 1.2s ease-in-out calc(var(--d,0s) + .55s) 1 both}
+@keyframes kshine{0%{opacity:0;transform:translateX(-130%) skewX(-18deg)}15%{opacity:1}85%{opacity:1}100%{opacity:0;transform:translateX(260%) skewX(-18deg)}}
 
 /* ---- ลายไอคอนพื้นหลัง (จาง ๆ อยู่หลังการ์ดทั้งหมด) ---- */
 .bg-icons{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
