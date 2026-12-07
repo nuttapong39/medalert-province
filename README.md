@@ -3,7 +3,9 @@
 แดชบอร์ดสาธารณะระดับจังหวัดน่าน: สถิติผู้สูงอายุ (≥60 ปี) กระดูกหักจากการพลัดตกหกล้ม รวมจาก รพ. ที่ใช้ MedAlert
 **รับเฉพาะยอดรวม ไม่มีข้อมูลรายบุคคล** (ดู ADR-0008 ใน repo MedAlert)
 
-สถาปัตยกรรม: MedAlert (LAN) → `POST /api/report` (Bearer Report Key) → Neon Postgres → `GET /api/stats` (CDN แคช 1 ชม.) → `public/` (HTML + Chart.js)
+สถาปัตยกรรม: MedAlert (LAN) → `POST /api/report` (Bearer Report Key) → Neon Postgres → `GET /api/stats` (CDN แคช 5 นาที) → `public/` (HTML + Chart.js)
+
+ดูรายโรงพยาบาล: เลือกจากช่อง "โรงพยาบาล" หรือเปิดลิงก์ `/?h=<รหัส รพ.>` (API: `/api/stats?h=<รหัส>`) · รหัสที่ไม่รู้จัก = ภาพรวมจังหวัด
 
 ## เริ่มใช้งาน
 - `npm install` · `npm test` (ใช้ PGlite ไม่ต้องมีฐานข้อมูลจริง)

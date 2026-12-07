@@ -123,3 +123,37 @@ test('ตาราง รพ.: แยกเพศ ช่วงอายุ แ�
   const empty = (await buildStats(await freshDb(), { now: NOW }));
   assert.deepEqual(empty.districts_total, { n: 0, prev: 0, change_pct: null, last3: 0 });
 });
+
+test('เลือก รพ. (h): ยอดและกราฟแนวโน้มนับเฉพาะ รพ. นั้น ตารางเข้าร่วมยังครบทุกแห่ง', async () => {
+  const s = await buildStats(await seed(), { now: NOW, fy: 2570, h: '10717' });
+  assert.deepEqual(s.hospital, { hospcode: '10717', name: 'รพ.ทดสอบ' });
+  assert.equal(s.kpi.fy_total, 1);
+  assert.equal(s.kpi.hip_share, 0);
+  assert.deepEqual(s.trend.hospitals.map(x => x.hospcode), ['10717']);
+  assert.deepEqual(s.fy_compare[2570].slice(0, 3), [1, 0, 0]);
+  assert.deepEqual([s.sex, s.site.S52, s.site.S72], [{ F: 1, M: 0 }, 1, 0]);
+  assert.deepEqual(s.top_icd.map(x => x.code), ['S525']);
+  assert.deepEqual(s.top_pcu, []);
+  const by = Object.fromEntries(s.districts.map(d => [d.code, d.n]));
+  assert.deepEqual([by['5505'], by['5509'], s.outside], [1, 0, 0]);
+  assert.deepEqual(s.hospitals.map(x => x.fy_total).sort(), [1, 6]);
+  assert.equal(s.coverage.hospitals, 2);
+});
+test('เลือก รพ.: ได้ค่าของทั้งจังหวัดไว้เทียบ (สัดส่วนยอด การเปลี่ยนแปลง สะโพก) · ดูทั้งจังหวัดไม่มี', async () => {
+  const db = await seed();
+  const s = await buildStats(db, { now: NOW, fy: 2570, h: '10717' });
+  assert.deepEqual(s.province, { share_pct: 14.3, change_pct: -22.2, hip_share: 85.7 });   // 1 จาก 7 คน-เดือน
+  assert.equal((await buildStats(db, { now: NOW, fy: 2570 })).province, null);
+});
+test('เลือก รพ. ที่เดือนล่าสุดไม่มีผู้ป่วย: แสดง 0 ของเดือนเดียวกับจังหวัด ไม่ย้อนไปเดือนก่อน', async () => {
+  const s = await buildStats(await seed(), { now: NOW, fy: 2570, h: '10717' });           // 10717 มีเคสแค่ ต.ค.
+  assert.deepEqual(s.kpi.last_full_month, { ym: '2026-11', total: 0 });
+});
+test('รหัส รพ. ที่ไม่รู้จัก = ดูทั้งจังหวัด · รพ. ที่ยังไม่มีข้อมูลเลยไม่ error', async () => {
+  const db = await seed();
+  const unknown = await buildStats(db, { now: NOW, fy: 2570, h: '99999' });
+  assert.deepEqual([unknown.hospital, unknown.kpi.fy_total, unknown.trend.hospitals.length], [null, 7, 2]);
+  await db.query(`insert into hospitals (hospcode, name, amphoe) values ('10718','รพ.ใหม่','5508')`);
+  const fresh = await buildStats(db, { now: NOW, fy: 2570, h: '10718' });
+  assert.deepEqual([fresh.kpi.fy_total, fresh.kpi.last_full_month, fresh.kpi.hip_share, fresh.province.share_pct], [0, null, null, 0]);
+});

@@ -7,6 +7,10 @@
   const monthShort = (ym) => new Date(ym + '-01T00:00:00').toLocaleDateString('th-TH', { month: 'short' });
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   let chart = null, data = null, scope = 'total', range = '12';
+  const hFromUrl = () => new URLSearchParams(location.search).get('h') || '';
+  let hos = hFromUrl();   // รหัส รพ. ที่กำลังดู ('' = ทั้งจังหวัด) อยู่ใน URL จึงบันทึก/ส่งลิงก์ต่อได้
+  let fy = '';            // ปีงบที่ผู้ชมเลือก ('' = ค่าเริ่มต้นจากเซิร์ฟเวอร์)
+  const urlFor = (h) => location.pathname + (h ? '?h=' + encodeURIComponent(h) : '');
 
   function rows(target, items, { max } = {}) {
     const box = $(target); box.replaceChildren();
@@ -50,7 +54,8 @@
     box.querySelectorAll('.note').forEach(e => e.remove());
     if (hb[id]) { hb[id].destroy(); hb[id] = null; }
     period(id);
-    if (!items.length) { cv.hidden = true; box.style.height = 'auto'; cv.parentElement.style.height = 'auto'; cv.parentElement.style.minWidth = '0'; box.append(el('p', 'note', 'ยังไม่มีข้อมูล')); return; }
+    // ไม่มีข้อมูล: งานว่างทับงานวาดที่ยังรอการ์ดเข้าจอ ไม่งั้นกราฟของ รพ. ก่อนหน้าจะโผล่มา
+    if (!items.length) { FX.whenIn(FX.cardOf(box), 'hb-' + id, () => {}); cv.hidden = true; box.style.height = 'auto'; cv.parentElement.style.height = 'auto'; cv.parentElement.style.minWidth = '0'; box.append(el('p', 'note', 'ยังไม่มีข้อมูล')); return; }
     cv.hidden = false; box.style.height = 'auto'; const inn = cv.parentElement; inn.style.height = '380px'; inn.style.minWidth = items.length * (id === 'icd' ? 96 : 84) + 'px';   // จอแคบ: กราฟกว้างพอให้ชื่อไม่ซ้อน แล้วเลื่อนดูด้านข้าง
     FX.whenIn(FX.cardOf(box), 'hb-' + id, () => {
       if (hb[id]) hb[id].destroy();
@@ -105,7 +110,7 @@
 
   function buildChart() {
     if (chart) chart.destroy();
-    const base = { responsive: true, maintainAspectRatio: false, animation: FX.chartAnimation, interaction: { mode: 'index', intersect: false },
+    const base = { responsive: true, maintainAspectRatio: false, animation: FX.chartAnimation, interaction: { mode: 'index', intersect: false }, layout: { padding: { top: 16 } },   // ที่ว่างให้ตัวเลขบนแท่งสูงสุด
       plugins: { legend: { display: false }, vl: { on: false } },
       scales: { x: { grid: { display: false }, ticks: { maxRotation: 60 } }, y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef2f7' }, title: { display: true, text: 'คน' } } } };
     trendWidth(0);
@@ -155,7 +160,7 @@
     const tot = sum(done.map(i => totals[i])), cur = sum(withPrev.map(i => totals[i])), pv = sum(withPrev.map(i => totals[i - 12]));
     const ch = pct(cur, pv);
     statBox('รวมในช่วงที่เลือก', th(tot), 'คน-เดือน', [['เฉลี่ย', (done.length ? (tot / done.length).toFixed(1) : '–') + ' ต่อเดือน'], ['เทียบปีก่อน', arrow(ch), ch > 0 ? 'up' : ch < 0 ? 'down' : '']]);
-    $('trend-note').textContent = 'แท่งจางคือเดือนปัจจุบันที่ยังไม่สิ้นเดือน (ไม่นับในสรุป) ตัวเลขยังเพิ่มขึ้นได้ · สีใหม่ที่ปรากฏในมุมมองแยกตาม รพ. คือโรงพยาบาลที่เพิ่งเข้าร่วม ไม่ใช่การเพิ่มของผู้ป่วย';
+    $('trend-note').textContent = 'แท่งจางคือเดือนปัจจุบันที่ยังไม่สิ้นเดือน (ไม่นับในสรุป) ตัวเลขยังเพิ่มขึ้นได้' + (data.hospital ? '' : ' · สีใหม่ที่ปรากฏในมุมมองแยกตาม รพ. คือโรงพยาบาลที่เพิ่งเข้าร่วม ไม่ใช่การเพิ่มของผู้ป่วย');
   }
 
   let sortKey = 'n', sortDir = -1;
@@ -188,12 +193,37 @@
     sortDir = h.dataset.k === sortKey ? -sortDir : (h.dataset.k === 'name' ? 1 : -1); sortKey = h.dataset.k; drawTable();
   }));
 
+  const dateTime = (iso) => new Date(iso).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
+  const sentText = (h) => h.last_submission ? 'ส่งยอดล่าสุด ' + dateTime(h.last_submission) : 'ยังไม่เคยส่งยอด';
+  const compare = (id, value, text) => { const e = $(id); e.hidden = !data.province || value === null; e.textContent = e.hidden ? '' : text; };
+  const mark = (attr, value) => document.querySelectorAll('[data-' + attr + ']').forEach((x) => { const on = x.dataset[attr] === value; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+
+  // สลับระหว่างภาพรวมจังหวัดกับ รพ. เดียว: หัวข้อ แถบบอกสถานะ และส่วนที่ใช้ได้เฉพาะภาพรวม
+  function drawScope(s) {
+    const one = s.hospital, info = one && s.hospitals.find(h => h.hospcode === one.hospcode), place = one ? abbr(one.name) : 'จังหวัดน่าน';
+    if (hos && !one) { hos = ''; history.replaceState(null, '', urlFor('')); }   // รหัสใน URL ไม่รู้จัก
+    document.title = one ? place + ' · ผู้สูงอายุกระดูกหัก' : 'ผู้สูงอายุกระดูกหัก · น่าน';   // ชื่อบุ๊กมาร์กแยกตาม รพ.
+    $('hos').replaceChildren(...[{ hospcode: '', name: 'ทั้งจังหวัด' }, ...s.hospitals].map((h) => { const o = el('option', '', abbr(h.name)); o.value = h.hospcode; o.selected = h.hospcode === hos; return o; }));
+    $('place').textContent = place;
+    $('sb-scope').textContent = one ? place : 'ภาพรวมจังหวัด';
+    $('crumb-h').textContent = place; $('crumb-h').hidden = $('crumb-sep').hidden = !one;
+    $('scope').hidden = !one;
+    if (one) { $('scope-title').textContent = 'กำลังดูเฉพาะผู้ป่วยที่รักษาใน ' + place; $('scope-link').textContent = location.origin + urlFor(one.hospcode); }
+    $('coverage').textContent = one ? (info.stale ? 'ข้อมูลอาจไม่ครบ · ' : '') + sentText(info)
+      : `เข้าร่วมแล้ว ${s.coverage.hospitals} โรงพยาบาล · ครอบคลุม ${s.coverage.amphoes} จาก ${s.coverage.amphoes_total} อำเภอ`;
+    document.querySelectorAll('.at').forEach((e) => { e.textContent = one ? ' · ' + place : ''; });
+    $('area-title').textContent = one ? 'ผู้ป่วยของ ' + place + ' อาศัยอยู่อำเภอใด' : 'รายอำเภอที่อยู่ของผู้ป่วย';
+    $('note-one').hidden = !one; $('note-all').hidden = !!one;
+    $('sec-compare').hidden = $('sb-compare').hidden = $('seg-scope').hidden = !!one;
+    if (one) { scope = 'total'; mark('scope', scope); }
+  }
+
   function render(s) {
     data = s;
     $('demo').hidden = !s.demo;
     $('yr').textContent = new Date().getFullYear() + 543;
-    $('coverage').textContent = `เข้าร่วมแล้ว ${s.coverage.hospitals} โรงพยาบาล · ครอบคลุม ${s.coverage.amphoes} จาก ${s.coverage.amphoes_total} อำเภอ`;
-    $('updated').textContent = 'ปรับปรุงล่าสุด ' + new Date(s.generated_at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' });
+    drawScope(s);
+    $('updated').textContent = 'ปรับปรุงล่าสุด ' + dateTime(s.generated_at);
     const sel = $('fy'); sel.replaceChildren(...s.fy_options.map(f => { const o = el('option', '', 'ปีงบ ' + f); o.value = f; o.selected = f === s.fy; return o; }));
     $('fy-label').textContent = 'ปีงบ ' + s.fy;
 
@@ -203,11 +233,18 @@
     if (k.change_pct === null) { ch.textContent = '–'; $('k-prev').textContent = 'ยังไม่มีข้อมูลปีก่อนให้เทียบ'; }
     else { ch.textContent = (k.change_pct > 0 ? '+' : '') + k.change_pct + '%'; if (k.change_pct) ch.classList.add(k.change_pct > 0 ? 'up' : 'down'); $('k-prev').textContent = 'ปีงบก่อนช่วงเดียวกัน ' + th(k.prev_total) + ' คน-เดือน'; }
     $('k-last').textContent = k.last_full_month ? th(k.last_full_month.total) : '–';
-    $('k-last-m').textContent = k.last_full_month ? monthLabel(k.last_full_month.ym) : '';
+    // รพ. ที่ขาดส่ง: 0 อาจแปลว่ายังไม่ได้ส่ง จึงต้องบอกที่การ์ดด้วย
+    const late = s.hospital && s.hospitals.some(h => h.hospcode === s.hospital.hospcode && h.stale);
+    $('k-last-m').textContent = k.last_full_month ? monthLabel(k.last_full_month.ym) + (late ? ' · ข้อมูลอาจไม่ครบ' : '') : '';
     const ci = $('k-change-ic'); ci.className = 'kpi-icon ' + (k.change_pct > 0 ? 'bg-red' : k.change_pct < 0 ? 'bg-green' : 'bg-amber'); ci.firstChild.textContent = k.change_pct > 0 ? 'trending_up' : k.change_pct < 0 ? 'trending_down' : 'trending_flat';
     $('k-hip').textContent = k.hip_share === null ? '–' : k.hip_share + '%';
+    const p = s.province || {};
+    compare('c-total', p.share_pct, 'คิดเป็น ' + p.share_pct + '% ของทั้งจังหวัด');
+    compare('c-change', p.change_pct, 'ทั้งจังหวัด ' + (p.change_pct > 0 ? '+' : '') + p.change_pct + '%');
+    compare('c-hip', p.hip_share, 'ทั้งจังหวัด ' + p.hip_share + '%');
 
-    rows('districts', [...s.districts.map(d => ({ label: d.name, n: d.n, off: !d.joined })), ...(s.outside ? [{ label: 'นอกจังหวัด', n: s.outside }] : [])]
+    const areas = s.hospital ? s.districts.filter(d => d.n) : s.districts;
+    rows('districts', [...areas.map(d => ({ label: d.name, n: d.n, off: !s.hospital && !d.joined })), ...(s.outside ? [{ label: 'นอกจังหวัด', n: s.outside }] : [])]
       .sort((a, b) => (a.off - b.off) || b.n - a.n));
     rows('sex', [{ label: 'หญิง', n: s.sex.F }, { label: 'ชาย', n: s.sex.M }]);
     rows('age', Object.entries(s.age).map(([l, n]) => ({ label: l + ' ปี', n })));
@@ -218,16 +255,16 @@
 
     const tb = $('hosp'); tb.replaceChildren();
     for (const h of s.hospitals) {
-      const tr = el('tr'), name = el('td', 'hname');
-      const sent = h.last_submission ? 'ส่งยอดล่าสุด ' + new Date(h.last_submission).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : 'ยังไม่เคยส่งยอด';
-      const dot = el('span', 'live-dot' + (h.stale ? '' : ' on')); dot.title = sent; dot.setAttribute('aria-hidden', 'true');
-      name.append(dot, h.name);
+      const tr = el('tr', h.hospcode === hos ? 'sel' : ''), name = el('td', 'hname');
+      const dot = el('span', 'live-dot' + (h.stale ? '' : ' on')); dot.title = sentText(h); dot.setAttribute('aria-hidden', 'true');
+      const link = el('button', 'hlink', h.name); link.type = 'button'; link.addEventListener('click', () => pick(h.hospcode));
+      name.append(dot, link);
       if (h.stale) name.append(el('span', 'badge', 'ข้อมูลอาจไม่ครบ'));
       else name.append(el('span', 'badge live', 'Active'));
       tr.append(name, el('td', 'num', th(h.fy_total)), el('td', 'num', th(h.sex.F)), el('td', 'num', th(h.sex.M)),
         el('td', 'num', th(h.age['60-69'])), el('td', 'num', th(h.age['70-79'])), el('td', 'num', th(h.age['80+'])),
         el('td', 'num', h.hip_share === null ? '–' : h.hip_share + '%'), el('td', 'num', th(h.referin)),
-        el('td', '', h.last_submission ? new Date(h.last_submission).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }) : 'ยังไม่เคยส่ง'));
+        el('td', '', h.last_submission ? dateTime(h.last_submission) : 'ยังไม่เคยส่ง'));
       tb.append(tr);
     }
     $('fy-label2').textContent = 'ปีงบ ' + s.fy;
@@ -236,20 +273,48 @@
     FX.run();
   }
 
-  function load(fy) {
+  let seq = 0;   // กดสลับเร็ว ๆ: แสดงเฉพาะคำตอบของคำขอล่าสุด
+  function load() {
     $('err').hidden = true;
-    fetch('/api/stats' + (fy ? '?fy=' + encodeURIComponent(fy) : '')).then(r => { if (!r.ok) throw 0; return r.json(); }).then(render).catch((e) => { console.error("render failed:", e); $("err").hidden = false; });
+    const q = new URLSearchParams(), req = ++seq;
+    if (fy) q.set('fy', fy);
+    if (hos) q.set('h', hos);
+    const qs = q.toString();
+    fetch('/api/stats' + (qs ? '?' + qs : '')).then(r => { if (!r.ok) throw 0; return r.json(); }).then((s) => { if (req === seq) render(s); })
+      .catch((e) => {
+        if (req !== seq) return;
+        console.error("render failed:", e); $("err").hidden = false;
+        if (!data) return;
+        // ให้ URL และช่องเลือกตรงกับข้อมูลที่ยังแสดงอยู่ จะได้เลือกใหม่เพื่อลองอีกครั้งได้
+        hos = data.hospital ? data.hospital.hospcode : ''; fy = data.fy;
+        history.replaceState(null, '', urlFor(hos)); $('hos').value = hos; $('fy').value = fy;
+      });
   }
-  $('fy').addEventListener('change', (e) => load(e.target.value));
+  function pick(h) {
+    if (h === hos) return;
+    hos = h;
+    history.pushState(null, '', urlFor(h));
+    window.scrollTo({ top: 0 });
+    load();
+  }
+  $('hos').addEventListener('change', (e) => pick(e.target.value));
+  $('back').addEventListener('click', () => pick(''));
+  $('copy').addEventListener('click', () => {
+    const done = (text) => { $('copy').textContent = text; setTimeout(() => { $('copy').textContent = 'คัดลอกลิงก์'; }, 2500); };
+    navigator.clipboard.writeText($('scope-link').textContent).then(() => done('คัดลอกแล้ว ✓'), () => done('คัดลอกไม่ได้'));
+  });
+  // ปุ่มย้อนกลับของเบราว์เซอร์ (การกดเมนูในหน้าก็ยิง popstate แต่ h ไม่เปลี่ยน จึงไม่โหลดซ้ำ)
+  addEventListener('popstate', () => { if (hFromUrl() !== hos) { hos = hFromUrl(); load(); } });
+  $('fy').addEventListener('change', (e) => { fy = e.target.value; load(); });
   const seg = (attr, set) => document.querySelectorAll('[data-' + attr + ']').forEach((b) => b.addEventListener('click', () => {
     set(b.dataset[attr]);
-    document.querySelectorAll('[data-' + attr + ']').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+    mark(attr, b.dataset[attr]);
     drawChart();
   }));
   // มุมมอง "เทียบปีงบ" ไม่มีโหมดแยกตาม รพ. — กดสลับ รวม/แยก ขณะอยู่มุมมองนั้นให้กลับไปมุมมอง 12 เดือน (ไม่ใช่ปุ่มกดแล้วไม่เปลี่ยนอะไร)
   seg('scope', (v) => {
     scope = v;
-    if (range === 'fy') { range = '12'; document.querySelectorAll('[data-range]').forEach((x) => { const on = x.dataset.range === '12'; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); }); }
+    if (range === 'fy') { range = '12'; mark('range', range); }
   });
   seg('range', (v) => { range = v; });
 

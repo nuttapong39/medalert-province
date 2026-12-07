@@ -49,7 +49,7 @@ const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.
 http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
   try {
-    if (u.pathname === '/api/stats') { res.setHeader('content-type', 'application/json'); return res.end(JSON.stringify(await buildStats(db, { fy: u.searchParams.get('fy') }))); }
+    if (u.pathname === '/api/stats') { res.setHeader('content-type', 'application/json'); return res.end(JSON.stringify(await buildStats(db, { fy: u.searchParams.get('fy'), h: u.searchParams.get('h') }))); }
     if (u.pathname === '/api/report') {
       let raw = ''; for await (const c of req) raw += c;
       let body; try { body = JSON.parse(raw); } catch { body = null; }

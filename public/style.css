@@ -3,6 +3,7 @@
   --bg:#f8fafc;--card:#fff;--line:#e2e8f0;--text:#0f172a;--muted:#64748b;--sw:240px;
   --shadow:0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.05)}
 *{box-sizing:border-box}
+[hidden]{display:none!important}   /* กันกฎ display ของคลาสทับ attribute hidden */
 html{scroll-behavior:smooth;scroll-padding-top:76px}
 body{margin:0;background:#fff linear-gradient(180deg,#f0fbf5 0,#e3f6ec 30%,#d3f1e1 65%,#bfe8d3 100%);color:var(--text);font:400 15px/1.6 Kanit,system-ui,-apple-system,'Segoe UI',sans-serif;position:relative;overflow-x:hidden}
 h1,h2,.k-val{font-family:Kanit,system-ui,sans-serif}
@@ -51,6 +52,20 @@ a{color:var(--blue)}
 .ph-t p{margin:2px 0 0;font-size:.85rem;color:var(--muted)}
 .fy{font-size:.88rem;display:flex;gap:8px;align-items:center;color:var(--muted)}
 .fy select{font:inherit;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--text)}
+/* ---- เลือกโรงพยาบาล ---- */
+.pickers{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.fy.hos{color:#047857;font-weight:600}
+.fy.hos select{border:2px solid var(--green);font-weight:500;max-width:260px}
+.scope{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;padding:12px 16px;border-radius:12px;background:var(--green-50);border:1px solid #6ee7b7}
+.scope>.msi{color:var(--green)}
+.scope-t{flex:1;min-width:220px}.scope-t b{display:block;font-weight:600;color:#065f46}.scope-t small{display:block;font-size:.8rem;color:#475569;overflow-wrap:anywhere}
+.scope button{font:inherit;font-size:.86rem;min-height:40px;padding:0 16px;border-radius:10px;border:1px solid #047857;background:#fff;color:#047857;cursor:pointer}
+.scope button.fill{background:#047857;color:#fff}
+.k-cmp{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:.78rem;font-weight:500;color:#047857}
+.hint{margin:-6px 0 8px;font-size:.82rem;color:#047857}
+.hlink{font:inherit;padding:0;border:0;background:none;color:var(--blue);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+tr.sel td{background:var(--green-50)}
+
 .def{margin:12px 0 18px;color:#475569;font-size:.92rem;max-width:860px}
 
 /* ---- การ์ด ---- */
@@ -156,6 +171,7 @@ tr.off td{color:var(--muted)}
   .chart{height:280px}.ph-t h1{font-size:1.3rem}.content{padding:16px 14px 6px}.topbar{padding:0 14px}.clock b{font-size:.78rem}
 }
 @media (max-width:640px){.foot{flex-wrap:wrap;padding:18px}.foot-copy{margin-left:0;text-align:left;white-space:normal;width:100%;padding-top:10px;border-top:1px solid rgba(255,255,255,.18)}.foot-main b{font-size:1.1rem}}
+@media (max-width:640px){#crumb-sep,#crumb-h{display:none!important}}   /* จอแคบ: ชื่อ รพ. อยู่ที่หัวเรื่องแล้ว */
 @media (max-width:520px){.kpis{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(90px,32%) 1fr 76px}.clock{display:none}}
 
 /* ---- effect ตอนเปิดหน้า (เปิดเฉพาะเมื่อ fx.js ตรวจแล้วว่าผู้ใช้ไม่ได้ตั้งค่าลดการเคลื่อนไหว) ---- */

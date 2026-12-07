@@ -31,7 +31,8 @@
   function count(el) {
     const text = el.textContent.trim(), m = NUM.exec(text);
     cancelAnimationFrame(el._raf);
-    if (!ok || !m) return;                                   // "–" / ข้อความ ไม่วิ่ง
+    if (!ok) return;
+    if (!m) return whenIn(cardOf(el), el, () => {});          // "–" / ข้อความ ไม่วิ่ง และทับงานนับของค่าเก่าที่ยังรอการ์ดเข้าจอ
     const to = parseFloat(m[2].replace(/,/g, '')), dec = (m[2].split('.')[1] || '').length;
     const fmt = (v) => m[1] + v.toLocaleString('th-TH', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + m[3];
     el.textContent = fmt(0);
